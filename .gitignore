@@ -1,0 +1,46 @@
+# --- OS junk ---
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# --- Legacy SVN metadata ---
+.svn/
+
+# --- TMT Pascal compiler (proprietary, licensed) ---
+# Only the Files.txt notes describing what to drop in are tracked.
+# Never commit TMTPC.EXE, SERIAL.NO or the .FPW unit files.
+COMPILER/BIN/*
+!COMPILER/BIN/Files.txt
+COMPILER/UNITS/*
+!COMPILER/UNITS/Files.txt
+
+# --- Build intermediates (TMT Pascal / Delphi / FPC) ---
+*.fpw
+*.FPW
+*.fsm
+*.FSM
+*.fpd
+*.o
+*.ppu
+*.dcu
+*.map
+*.MAP
+*.bak
+*.~*
+*.tmp
+*.obj
+*.OBJ
+
+# --- Build output ---
+# Bin/Gens2.exe is kept tracked on purpose (prebuilt binary; the compiler isn't in the repo).
+GMain.exe
+
+# --- Runtime logs ---
+*.log
+
+# --- Editors / IDEs ---
+.vscode/
+.idea/
+*.swp
+*~
