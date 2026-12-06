@@ -74,3 +74,25 @@ in response. Newest entries go at the bottom.
   "Add README, work log and Claude project notes". Not pushed; the prompt only
   asked for a commit. This entry can't hold its own commit's hash; see
   `git log`.
+
+---
+
+## 2026-12-07 — Project goal: C / WebAssembly port
+
+**Prompt (sent while the commit above was in progress):**
+> the general goal is to port it to C wasm to run it in browser with software rendering , we should not use webgl or webgpu
+
+**Done:**
+- Recorded the goal in `CLAUDE.md` and `README.md`: port the engine to C,
+  compile it to WebAssembly and run it in the browser, still rendering in
+  software into a 32-bit framebuffer that gets shown through a 2D canvas.
+  **No WebGL or WebGPU.**
+- No porting work started yet.
+
+**Prompt:**
+> commit
+
+**Done:**
+- Committed the goal edits to `CLAUDE.md`, `README.md` and `WORKLOG.md` in
+  one commit, "Document C/WebAssembly software-rendering port goal". Not
+  pushed.

@@ -2,6 +2,17 @@
 
 GENS 2 is a TMT Pascal software-rendered 3D engine (2004–2007). See README.md.
 
+## Project goal
+
+Port the engine to **C**, compiled to **WebAssembly**, running in the browser.
+Rendering stays **software only**: the C code rasterises into a 32-bit
+framebuffer in WASM memory, and the browser only copies that buffer to a
+`<canvas>` (2D context `putImageData` or similar). **Do not use WebGL or
+WebGPU** for anything. The Pascal sources in `Source/` are the reference
+implementation. Replace DirectDraw, Win32 input and window code with a thin
+browser platform layer. Port the x86 assembler rasteriser (`Draw_asm.pas`)
+from the Pascal reference version (`Draw_pas.pas`), not from the assembler.
+
 ## Work log (required)
 
 For **every** user prompt in this project, add an entry to `WORKLOG.md`

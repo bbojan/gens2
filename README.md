@@ -10,6 +10,13 @@ happen on the CPU.
 - **Version:** 1.0 Beta 3 (Build 200)
 - **License:** GNU General Public License v2 (see the header of each source file)
 
+## Goal: C / WebAssembly port
+
+This repository is being ported to **C compiled to WebAssembly**, so the
+engine runs in a web browser. Rendering stays **software only**: the CPU
+draws into a framebuffer that is copied to a 2D `<canvas>`. No WebGL or WebGPU
+is used. The original Pascal code in `Source/` is the reference.
+
 ## Features
 
 - **World loading** from 3D Studio Max ASCII exports (`.ASE`), including
