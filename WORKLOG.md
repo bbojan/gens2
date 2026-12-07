@@ -194,3 +194,11 @@ in response. Newest entries go at the bottom.
 - Still not done: ray-traced shadows, per-pixel lighting, lens flares, FSAA,
   the original texture blur filter and the original mipmap filtering; touch
   controls not yet tried on a real device.
+
+**Prompt:**
+> did we document all and drawn diagram of the architecture and flow diagram and state chart of the game
+
+**Done:**
+- Checked: the only docs are `README.md`, `CLAUDE.md` and `WORKLOG.md`.
+  No architecture diagram, flow diagram or state chart exists yet, and the C
+  port in `web/` has no design document of its own. Asked whether to add them.
