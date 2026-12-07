@@ -151,3 +151,24 @@ in response. Newest entries go at the bottom.
   in README and the help panel, `web/dist/` in `.gitignore`.
 - Not ported yet: ray-traced shadows, per-pixel lighting, lens flares,
   FSAA, texture blur filter. Not committed.
+
+---
+
+## 2026-12-07 — Test the untested parts of the browser port
+
+**Prompt:**
+> continue
+
+**Done:**
+- Found the port already committed by the user as `d44e54a`
+  ("latest port work added"); the build is still clean, with no warnings.
+- Tested in the in-app browser:
+  - a fired static light visibly lights the nearby wall and beam;
+  - the ☰ settings menu shows the engine's current state, and the Stats
+    and Invert Y checkboxes change the engine (Invert Y is saved in
+    localStorage);
+  - pointer lock is refused inside the preview pane, and the page falls back
+    to drag-to-look correctly (the view turned, no console errors);
+  - the touch overlay (stick, FIRE, JUMP, ☰) lays out correctly at phone
+    size (375×812). Real multi-touch input could not be tested here.
+- No code changes. Not pushed; the GitHub Pages workflow has still never run.
