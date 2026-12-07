@@ -172,3 +172,10 @@ in response. Newest entries go at the bottom.
   - the touch overlay (stick, FIRE, JUMP, ☰) lays out correctly at phone
     size (375×812). Real multi-touch input could not be tested here.
 - No code changes. Not pushed; the GitHub Pages workflow has still never run.
+
+**Prompt:**
+> yes
+
+**Done:**
+- Pushed `main` to GitHub (https://github.com/bbojan/gens2) so the Pages
+  workflow runs for the first time; result checked with `gh run`.
