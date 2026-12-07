@@ -410,3 +410,10 @@ in response. Newest entries go at the bottom.
   the API and rounds slides; checked at desktop size and 375×812.
 - Docs: `docs/ARCHITECTURE.md` (diagram, file table, exports, stats, §9) and
   `README.md`.
+- Committed as `921fef4` and pushed. The Pages workflow (run 47763197397)
+  succeeded. Checked the live site:
+  - https://bbojan.github.io/gens2/ runs the new build (SIMD on, 6 maps,
+    Gens2.log written, no console errors);
+  - https://bbojan.github.io/gens2/presentation/ serves all 128 slides with no
+    missing images;
+  - the test maps under `maps/` are served too.
