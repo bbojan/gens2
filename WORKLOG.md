@@ -179,3 +179,18 @@ in response. Newest entries go at the bottom.
 **Done:**
 - Pushed `main` to GitHub (https://github.com/bbojan/gens2) so the Pages
   workflow runs for the first time; result checked with `gh run`.
+
+---
+
+## 2026-12-07 — What's left from the interrupted turn
+
+**Prompt:**
+> is anythinf left from when we were stopped
+
+**Done:**
+- Checked: everything left when the earlier turn was cut off is now done
+  (testing, commit `d44e54a`, push, first Pages deploy), and
+  `.claude/launch.json` is committed.
+- Still not done: ray-traced shadows, per-pixel lighting, lens flares, FSAA,
+  the original texture blur filter and the original mipmap filtering; touch
+  controls not yet tried on a real device.
