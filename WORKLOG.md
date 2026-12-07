@@ -202,3 +202,15 @@ in response. Newest entries go at the bottom.
 - Checked: the only docs are `README.md`, `CLAUDE.md` and `WORKLOG.md`.
   No architecture diagram, flow diagram or state chart exists yet, and the C
   port in `web/` has no design document of its own. Asked whether to add them.
+
+**Prompt:**
+> yes
+
+**Done:**
+- Wrote `docs/ARCHITECTURE.md`: architecture diagram, source file map, the
+  JS ↔ WASM interface, frame-flow and start-up diagrams, rendering pipeline
+  diagram, state charts (application, player movement, fired lights), input
+  flow, data/coordinate notes, differences from the original, build and
+  deploy diagram. 9 Mermaid diagrams, all checked to render with Mermaid 11
+  in the in-app browser.
+- Linked it from a new "Documentation" section in `README.md`.

@@ -37,6 +37,14 @@ server, e.g. `python3 -m http.server -d web/dist`. A GitHub Actions workflow
 (`.github/workflows/pages.yml`) builds and deploys it to GitHub Pages on every
 push to `main`.
 
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the browser port is
+  built, with an architecture diagram, frame and rendering flow diagrams,
+  state charts of the game and a list of differences from the original.
+- [`WORKLOG.md`](WORKLOG.md): every request made while porting, and what was
+  done for it.
+
 ## Features
 
 - **World loading** from 3D Studio Max ASCII exports (`.ASE`), including
