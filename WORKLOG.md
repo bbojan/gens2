@@ -341,3 +341,5 @@ in response. Newest entries go at the bottom.
 - Still not ported: saving a screenshot every frame (Q now saves one PNG),
   vsync and refresh-rate control, `Gens2.log` and the 3DNow! paths (the browser
   version doesn't need them). Touch still hasn't been tested on a real phone.
+- Committed as `2bb142e` and pushed to `origin/main`. The Pages workflow
+  (run 47762034578) succeeded; `maps/maps.json` is live.
