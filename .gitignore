@@ -44,3 +44,6 @@ GMain.exe
 .idea/
 *.swp
 *~
+
+# --- Web build output ---
+web/dist/

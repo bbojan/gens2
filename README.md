@@ -17,6 +17,26 @@ engine runs in a web browser. Rendering stays **software only**: the CPU
 draws into a framebuffer that is copied to a 2D `<canvas>`. No WebGL or WebGPU
 is used. The original Pascal code in `Source/` is the reference.
 
+The browser version will support **keyboard, mouse (pointer lock) and touch**:
+on-screen stick to move, drag to look, buttons to jump, fire and change
+settings.
+
+## Credits
+
+GENS 2 was written by **Dimitar (Dime) Vangelovski** (2004–2007) and released
+under the GPL v2. Original source and downloads:
+- https://code.google.com/archive/p/gens2/source/default/source
+- https://code.google.com/archive/p/gens2/downloads
+
+The C/WebAssembly port in `web/` is derived from his Pascal code.
+
+## Browser version
+
+`web/build.sh` (needs Emscripten) builds `web/dist/`. Serve it with any static
+server, e.g. `python3 -m http.server -d web/dist`. A GitHub Actions workflow
+(`.github/workflows/pages.yml`) builds and deploys it to GitHub Pages on every
+push to `main`.
+
 ## Features
 
 - **World loading** from 3D Studio Max ASCII exports (`.ASE`), including

@@ -96,3 +96,58 @@ in response. Newest entries go at the bottom.
 - Committed the goal edits to `CLAUDE.md`, `README.md` and `WORKLOG.md` in
   one commit, "Document C/WebAssembly software-rendering port goal". Not
   pushed.
+
+---
+
+## 2026-12-07 — Input requirements for the browser port
+
+**Prompt:**
+> support mouse keyboard and touch controls
+
+**Done:**
+- The C/WASM port hasn't been started yet, so there is no code to add
+  controls to. Recorded the requirement and an input design in `CLAUDE.md`
+  (and a summary in `README.md`):
+  - one shared input state in C (key table, mouse delta, buttons) that
+    keyboard, mouse and touch all feed;
+  - keyboard: original bindings, `preventDefault`, alternative keys for
+    F5/F11/F12, which the browser may keep;
+  - mouse: Pointer Lock and `movementX/Y`, left button fires a light, right
+    button jumps;
+  - touch: virtual stick on the left half, drag-to-look on the right half,
+    Jump and Fire buttons, a toggle menu for the F-key features, multi-touch,
+    `touch-action: none`.
+- Not committed.
+
+---
+
+## 2026-12-07 — Initial browser port, Pages pipeline, license, credits
+
+**Prompts:**
+> lets start the initial port to browser only no desktop
+
+> prepare gh pages pipeline and licence in root
+
+> support invert y with option if it is in the original source or add it if not
+
+> add credits to the original autor Dimitar Vangelovski
+> https://code.google.com/archive/p/gens2/source/default/source
+> https://code.google.com/archive/p/gens2/downloads
+
+**Done:**
+- `web/src/*.c`: C port of the loader, transforms, near-plane clipping,
+  per-vertex lighting (no shadows), the Pascal scanline rasteriser with
+  Z-buffer and alpha, mipmaps, collision/gravity/jump, rotating objects,
+  rocket/static lights, headlights and key toggles. Built with Emscripten
+  (`web/build.sh`), drawn to a 2D canvas with `putImageData`. No WebGL/WebGPU.
+- `web/shell/`: keyboard (original bindings), Pointer Lock mouse with a
+  drag-to-look fallback, touch stick/look/jump/fire, settings menu, help.
+- Invert Y already existed (`I`, `invertm`, default on); added a menu
+  checkbox that is remembered in localStorage.
+- Bug found while testing: the back-face test was inverted; fixed.
+- Verified in the browser: 3475 polygons load, lit textured rooms, 60 FPS,
+  walking and falling work.
+- Added `LICENSE` (GPL v2 text), `.github/workflows/pages.yml`, credits
+  in README and the help panel, `web/dist/` in `.gitignore`.
+- Not ported yet: ray-traced shadows, per-pixel lighting, lens flares,
+  FSAA, texture blur filter. Not committed.

@@ -13,6 +13,29 @@ implementation. Replace DirectDraw, Win32 input and window code with a thin
 browser platform layer. Port the x86 assembler rasteriser (`Draw_asm.pas`)
 from the Pascal reference version (`Draw_pas.pas`), not from the assembler.
 
+## Input (browser port): mouse, keyboard and touch are all required
+
+- **Engine side (C):** keep a key-state table plus mouse delta and button
+  state, so the code ported from `GInput`/`GCamera`/`GPhysics` stays close to
+  the original `GetAsyncKeyState` style. JS forwards events into WASM
+  (key down/up, mouse dx/dy, buttons). All three input methods feed this same
+  state; the engine never knows which device the input came from.
+- **Keyboard:** the original bindings (see README Controls). Call
+  `preventDefault` on keys the game uses (Space, arrows, Backspace, F-keys).
+  The browser may keep F5, F11 and F12 (reload, fullscreen, devtools) for
+  itself, so give those actions an alternative key too.
+- **Mouse:** click the canvas to enter Pointer Lock and use `movementX/Y` for
+  looking; Esc releases it. Left button fires a light, right button jumps.
+  Suppress the context menu on the canvas.
+- **Touch:** left half of the screen is a virtual stick for moving (acts as
+  W/A/S/D); drag on the right half to look (acts as mouse delta); on-screen
+  buttons for Jump and Fire light; a small toggle menu for the function-key
+  features (help, lights, shadows, resolution, ...). Supports multiple
+  touches at once (move and look together). Set `touch-action: none` on the
+  canvas. Show the touch overlay only after the first touch event.
+- Use Pointer Events where they fit, so mouse, pen and touch share one code
+  path.
+
 ## Work log (required)
 
 For **every** user prompt in this project, add an entry to `WORKLOG.md`
