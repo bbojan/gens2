@@ -19,4 +19,7 @@ emcc src/*.c -O3 -flto -std=gnu11 -Wall -Wno-misleading-indentation \
   -lm
 
 cp shell/index.html shell/main.js "$OUT/"
+# the slide deck, served at <site>/presentation/
+rm -rf "$OUT/presentation"
+cp -R presentation "$OUT/presentation"
 echo "Built $OUT/ ($(du -sh "$OUT" | cut -f1))"

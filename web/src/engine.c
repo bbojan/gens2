@@ -5,7 +5,11 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+#else
+#define EMSCRIPTEN_KEEPALIVE   /* native builds (tools/) */
+#endif
 #include "gens.h"
 
 world_t W;
@@ -234,7 +238,7 @@ static void key_input(int k) {
 EMSCRIPTEN_KEEPALIVE int gens_init(void) {
     memset(&IN, 0, sizeof IN);
     reset_engine();
-    int ok = load_world("/Maps/World.ASE");
+    int ok = load_world(GENS_DATA_ROOT "/Maps/World.ASE");
     fix_scene();
     set_mode(2);   /* 640x480 */
     compute_world_axes();

@@ -214,3 +214,41 @@ in response. Newest entries go at the bottom.
   deploy diagram. 9 Mermaid diagrams, all checked to render with Mermaid 11
   in the in-app browser.
 - Linked it from a new "Documentation" section in `README.md`.
+
+---
+
+## 2026-12-07 — 128-slide presentation
+
+**Prompt:**
+> now prepare a presentation that will be in html format with changing slides exact 128 slides with diagrams screenshots what engine did we had , what did we do to port it to web , what is it now , how was it achieved based on the documentation and the prompts log , and whatever you can that will help you
+>
+> i want to be able to open it on pc/mobile from a subfolder in gh page under the root https://bbojan.github.io/gens2/presentation
+>
+> is should be impressive , and some retro futuristic design cyberpunk / silicon graphics os inspired
+
+**Done:**
+- Screenshots: made the engine build natively too (`GENS_DATA_ROOT` in
+  `gens.h`, used by `ase.c`/`engine.c`; `EMSCRIPTEN_KEEPALIVE` guarded) and
+  wrote `web/tools/shot.c`, a script-driven renderer that saves BMPs, plus
+  `shots.txt` (camera views) and `shots.sh` (build, render, convert to WebP;
+  it also builds the old back-face bug on purpose for the before/after
+  slide). 27 WebP images in `web/presentation/img/`, all rendered by the C port.
+- `web/presentation/`: `index.html`, `deck.css`, `deck.js`, `slides.js`.
+  Exactly 128 slides (the runtime checks the count) in 8 chapters: intro,
+  the original engine, project setup, the port, debugging, results, the prompt
+  log and roadmap, credits. IRIX-style window chrome over a neon grid, CRT
+  scanlines; diagrams and charts are inline SVG drawn by a small helper (no
+  libraries, no web fonts). Includes every prompt verbatim, state charts,
+  before/after comparisons and a live-demo slide that loads the engine only
+  while shown.
+- Navigation: arrows/space/PgUp/PgDn/Home/End, swipe, tap, `#N` in the URL,
+  O for an overview of all slides, F for fullscreen, progress ticks. Phones in
+  portrait get a 720-wide layout whose height follows the screen.
+- `web/build.sh` copies the deck to `dist/presentation/`, so Pages serves it
+  at https://bbojan.github.io/gens2/presentation/.
+- Checked facts on the slides against the source (unit count, key mappings,
+  menu items, light code) and fixed the wrong ones.
+- Checked in the in-app browser at 1280×800 and 375×812: no slide content
+  overflows at either size, diagrams render, the live demo iframe loads and
+  unloads, no console errors.
+- Not pushed.

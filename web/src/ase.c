@@ -141,7 +141,7 @@ int load_world(const char *filename) {
                     /* normalise the folder name */
                     memcpy(name, "Textures", 8);
                 }
-                snprintf(texnames[W.material_count], 256, "/%s", name);
+                snprintf(texnames[W.material_count], 256, "%s/%s", GENS_DATA_ROOT, name);
             }
             break;
         }

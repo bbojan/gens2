@@ -11,6 +11,12 @@
 
 #include <stdint.h>
 
+/* Folder that holds Maps/ and Textures/. Empty in the browser (the files
+ * are mounted at /Maps and /Textures); set it when building natively. */
+#ifndef GENS_DATA_ROOT
+#define GENS_DATA_ROOT ""
+#endif
+
 #ifndef PI
 #define PI 3.14159265358979323846f
 #endif

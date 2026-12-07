@@ -1,0 +1,127 @@
+# Screenshot script for the presentation (see tools/shots.sh).
+# "place" lines: reset, put the camera at Y Z, let it fall to the floor, look.
+mode 3
+# --- hero views ---
+reset
+eye 500 -200 444
+look 0 270
+tick 40
+look 0 275
+shot hero_beams
+look 180 275
+shot hero_portrait
+reset
+eye 500 -600 900
+look 90 270
+tick 40
+look 90 275
+shot hero_room
+reset
+eye 500 -1000 900
+look 90 270
+tick 40
+look 90 275
+shot hero_hall
+look 180 275
+shot hero_glass
+reset
+eye 500 -600 0
+look 0 270
+tick 40
+look 0 275
+shot hero_hframe
+reset
+eye 500 -2000 -641
+look 90 270
+tick 40
+look 90 275
+shot hero_redroom
+reset
+eye 500 -2400 -641
+look 90 270
+tick 40
+look 90 275
+shot hero_metal
+reset
+eye 500 -2000 -200
+look 270 270
+tick 40
+look 270 275
+shot hero_bluelit
+reset
+eye 500 -2400 -1100
+look 0 270
+tick 40
+look 0 275
+shot hero_tiles
+reset
+eye 500 -1700 200
+look 180 270
+tick 40
+look 180 275
+shot hero_corridor
+# --- start position, as the game opens ---
+reset
+tick 2
+shot start_view
+# --- feature comparisons on the room view ---
+reset
+eye 500 -600 900
+look 90 270
+tick 40
+look 90 275
+key 114
+shot feat_wireframe
+key 114
+key 77
+shot feat_nomip
+key 77
+key 82
+shot feat_oldrender
+key 82
+key 76
+shot feat_lightsoff
+key 76
+fov 40
+shot feat_fov40
+fov 130
+shot feat_fov130
+fov 89
+mode 0
+shot res_320
+mode 2
+shot res_640
+mode 4
+shot res_1280
+mode 3
+# --- fired lights ---
+reset
+eye 500 -1000 900
+look 90 270
+tick 40
+look 90 275
+key 84
+key 117
+fire
+tick 1
+shot light_red
+key 119
+look 60 275
+fire
+tick 1
+look 90 275
+shot light_red_blue
+key 115
+tick 3
+shot light_headlights
+# --- rotating fan, three ticks apart ---
+reset
+eye 500 -2000 -641
+look 90 270
+tick 40
+look 90 275
+shot rot_a
+tick 2
+shot rot_b
+tick 2
+shot rot_c
