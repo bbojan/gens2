@@ -15,6 +15,7 @@ const help = document.getElementById('help');
 
 const TICK_MS = 32;              // the original locked logic to one frame per 32 ms
 const INVERT_KEY = 'gens2.invertY';
+const MAP_KEY = 'gens2.map';
 
 var Module = {
   canvas,
@@ -44,6 +45,7 @@ function keyEvent(e, down) {
   if (e.target instanceof HTMLSelectElement) return;
   if (down && (e.code === 'F1' || (e.key === '?'))) { toggleHelp(); e.preventDefault(); return; }
   if (e.code === 'Escape') { closePanels(); return; }
+  if (e.code === 'KeyQ') { if (down && !e.repeat) screenshot(); e.preventDefault(); return; }
   const vk = toVK(e.code);
   if (!vk) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;   // leave browser shortcuts alone
@@ -195,6 +197,66 @@ optInvert.addEventListener('change', () => {
 const optRes = document.getElementById('optRes');
 optRes.addEventListener('change', () => E && E.gens_set_mode(+optRes.value));
 
+// ---------------------------------------------------------------- screenshots
+// The original saved BMPs to ScreenShots\ (Q); here the canvas is saved as PNG.
+function screenshot() {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `gens2-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+}
+document.getElementById('shotBtn').addEventListener('click', screenshot);
+
+// ---------------------------------------------------------------- maps
+// maps/maps.json (written by build.sh) lists every map. World.ASE is packed
+// into gens.data and loaded at start; the others are fetched when chosen and
+// written into the in-memory file system, then the engine loads them.
+const optMap = document.getElementById('optMap');
+let maps = [{ name: 'World (default)', id: 'World', path: '/Maps/World.ASE' }];
+let mapBusy = false;
+
+async function loadMapList() {
+  try {
+    const r = await fetch('maps/maps.json');
+    if (r.ok) maps = await r.json();
+  } catch (e) { console.warn('No map list:', e); }
+  optMap.innerHTML = maps.map((m, i) => `<option value="${i}">${m.name}</option>`).join('');
+}
+
+async function loadMap(i) {
+  const m = maps[i];
+  if (!m || !E || mapBusy) return;
+  mapBusy = true;
+  statusEl.firstChild.textContent = `Loading ${m.name}…`;
+  statusEl.style.display = '';
+  try {
+    if (m.url && !Module.FS.analyzePath(m.path).exists) {
+      const r = await fetch(m.url);
+      if (!r.ok) throw new Error(`${m.url}: HTTP ${r.status}`);
+      const data = new Uint8Array(await r.arrayBuffer());
+      Module.FS.mkdirTree(m.path.slice(0, m.path.lastIndexOf('/')));
+      Module.FS.writeFile(m.path, data);
+    }
+    await new Promise((r) => setTimeout(r, 30));   // let the status text show (rAF would stall in a hidden tab)
+    const bytes = new TextEncoder().encode(m.path + '\0');
+    Module.HEAPU8.set(bytes, E.gens_path_buffer());
+    if (!E.gens_load_map()) console.warn('Some files failed to load for', m.path);
+    localStorage.setItem(MAP_KEY, m.id);
+    optMap.value = String(i);
+  } catch (e) {
+    console.error('Map load failed:', e);
+    optMap.value = String(Math.max(0, maps.findIndex((x) => x.id === localStorage.getItem(MAP_KEY))));
+  }
+  statusEl.style.display = 'none';
+  mapBusy = false;
+  syncMenu();
+}
+optMap.addEventListener('change', () => { loadMap(+optMap.value); optMap.blur(); });
+
 function syncMenu() {
   if (!E) return;
   for (const cb of menu.querySelectorAll('input[data-stat]')) {
@@ -238,7 +300,9 @@ function frame(t) {
   let text = `FPS ${fps}  ${imgW}x${imgH}`;
   if (E.gens_stat(10))
     text += `\npolys ${E.gens_stat(0)}/${E.gens_stat(1)}  lights ${E.gens_stat(2)}  FOV ${E.gens_stat(3)}` +
-            `\nlight intensity ${E.gens_stat(12)}  ${E.gens_stat(8) ? 'static' : 'rocket'} lights`;
+            `\nlight intensity ${E.gens_stat(12)}  ${E.gens_stat(8) ? 'static' : 'rocket'} lights` +
+            `\nshadows ${E.gens_stat(26) ? 'on' : 'off'}  casters ${E.gens_stat(33)}/${E.gens_stat(32)}  rays ${E.gens_stat(29)}` +
+            `\n${E.gens_stat(25) ? 'per-pixel' : 'per-vertex'} light  ray skip ${E.gens_stat(30)}  tolerance ${E.gens_stat(31)}`;
   hud.textContent = text;
 }
 
@@ -246,7 +310,7 @@ function start() {
   E = {};
   for (const name of ['gens_init', 'gens_tick', 'gens_render', 'gens_framebuffer', 'gens_width', 'gens_height',
     'gens_key', 'gens_look', 'gens_mouse_button', 'gens_touch', 'gens_fire', 'gens_release_all',
-    'gens_set_invert_y', 'gens_set_mode', 'gens_stat'])
+    'gens_set_invert_y', 'gens_set_mode', 'gens_stat', 'gens_path_buffer', 'gens_load_map'])
     E[name] = Module['_' + name];
   const ok = E.gens_init();
   const saved = localStorage.getItem(INVERT_KEY);
@@ -255,4 +319,11 @@ function start() {
   statusEl.style.display = 'none';
   if (!ok) console.warn('Some files failed to load; see messages above.');
   requestAnimationFrame(frame);
+  // the default map is already loaded; switch if the URL or last visit asks for another
+  loadMapList().then(() => {
+    const want = new URLSearchParams(location.search).get('map') || localStorage.getItem(MAP_KEY) || 'World';
+    const i = maps.findIndex((m) => m.id.toLowerCase() === want.toLowerCase());
+    if (i > 0) loadMap(i);
+    else optMap.value = '0';
+  });
 }

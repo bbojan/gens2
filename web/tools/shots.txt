@@ -49,12 +49,6 @@ tick 40
 look 270 275
 shot hero_bluelit
 reset
-eye 500 -2400 -1100
-look 0 270
-tick 40
-look 0 275
-shot hero_tiles
-reset
 eye 500 -1700 200
 look 180 270
 tick 40
@@ -114,14 +108,47 @@ shot light_red_blue
 key 115
 tick 3
 shot light_headlights
-# --- rotating fan, three ticks apart ---
+# --- ray-traced shadows: per-vertex (default), off, per-pixel ---
 reset
-eye 500 -2000 -641
+eye 500 -600 900
 look 90 270
 tick 40
 look 90 275
-shot rot_a
-tick 2
-shot rot_b
-tick 2
-shot rot_c
+shot shadow_vertex
+key 67
+shot shadow_off
+key 67
+key 80
+shot shadow_pixel
+key 80
+# --- light coronas, a static light seen through the glass ---
+reset
+key 84
+eye 450 -600 900
+fire
+eye 450 -1000 900
+look 180 270
+shot corona_on
+key 75
+shot corona_off
+key 75
+# --- FSAA at 320x200, where it shows ---
+mode 0
+shot fsaa_off
+key 70
+shot fsaa_on
+key 70
+mode 3
+# --- the other maps, from their start position ---
+map Maps/Test Maps/World1.ASE
+tick 30
+shot map_world1
+map Maps/Test Maps/World2.ASE
+tick 30
+shot map_world2
+map Maps/Test Maps/World_.ASE
+tick 30
+shot map_world_
+map Maps/Test Maps/World__.ASE
+tick 30
+shot map_world__

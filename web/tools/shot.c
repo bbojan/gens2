@@ -20,10 +20,13 @@
  *   thumb             render the current view into the next sheet cell
  *   savesheet FILE    save the contact sheet
  *   reset             default settings and position
+ *   map FILE          load a map (path under the data root)
+ *   time N            render N times and print the average time
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include "gens.h"
 
 int gens_init(void);
@@ -94,6 +97,20 @@ int main(void) {
                 if (v.x > mx.x) mx.x = v.x; if (v.y > mx.y) mx.y = v.y; if (v.z > mx.z) mx.z = v.z;
             }
             printf("bounds %.0f..%.0f  %.0f..%.0f  %.0f..%.0f\n", mn.x, mx.x, mn.y, mx.y, mn.z, mx.z);
+        }
+        else if (!strcmp(cmd, "map")) {
+            char path[600];
+            snprintf(path, sizeof path, "%s/%s", GENS_DATA_ROOT, rest);
+            int m = E.vid_mode;
+            if (!load_map(path)) fprintf(stderr, "map %s: some files failed to load\n", rest);
+            gens_set_mode(m);
+        }
+        else if (!strcmp(cmd, "time")) {   /* time N renders of the current view */
+            int n = atoi(rest); if (n < 1) n = 1;
+            clock_t t0 = clock();
+            for (int i = 0; i < n; i++) render_scene();
+            double ms = (double)(clock() - t0) * 1000 / CLOCKS_PER_SEC / n;
+            printf("render %.2f ms  polys=%d rays=%d shadowpolys=%d\n", ms, E.screen_poly_count, E.rays_cast, E.shadow_polys);
         }
         else if (!strcmp(cmd, "reset")) { int inv = E.invertm; reset_engine(); E.invertm = inv; compute_world_axes(); }
         else if (!strcmp(cmd, "shot")) {

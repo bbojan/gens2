@@ -66,6 +66,8 @@ typedef struct {
     uint8_t *alphap;
     uint8_t *doublesided;
     uint8_t *cast_shadow, *recv_shadow;
+    int ncasters;       /* polygons of objects with PROP_CASTSHADOW 1 */
+    int *casters;       /* PolyNoMain */
 
     int ntex;           /* MaterialCount + 1 (last one = "no texture") */
     int material_count;
@@ -127,6 +129,11 @@ typedef struct {
 
     /* stats */
     int screen_poly_count;
+    int rays_cast;                      /* RaysCasted */
+    int shadow_polys;                   /* casters used this frame, all lights */
+
+    /* lens flare / corona texture (Textures/LightCorona.bmp) */
+    uint32_t *corona;
 } engine_t;
 
 extern world_t W;
@@ -198,6 +205,14 @@ const char *find_file_ci(const char *path);
 
 /* texture.c */
 int load_textures(char texnames[][256]);
+void load_corona_texture(void);
+
+/* shadow.c (GShOptmz.pas, GRShadow.pas) */
+#define MAX_ALPHA_HITS 16
+void shadow_world_loaded(void);
+void shadow_frame_prepare(void);
+int ray_shadow_vertex(vec3 src, vec3 dst, int dbli, int light, int *alpha, int *nalpha);
+int ray_shadow_pixel(vec3 src, vec3 dst, int dbli, int light, int *alpha, int *nalpha);
 
 /* render.c */
 void render_set_resolution(int w, int h);
@@ -210,6 +225,7 @@ void player_physics_update(void);
 
 /* engine.c */
 void reset_engine(void);
+int load_map(const char *path);
 void compute_world_axes(void);
 
 #endif

@@ -276,3 +276,8 @@ body.portrait td:first-child { white-space: normal; }
 body.portrait .cols2 figure img { max-height: 500px; width: auto; max-width: 100%; margin: 0 auto; }
 body.portrait .cols3 figure img { max-height: 340px; width: auto; max-width: 100%; margin: 0 auto; }
 body.portrait figure { text-align: center; }
+/* a row of small images under a table */
+.cols3.short figure img { max-height: 200px; width: auto; max-width: 100%; margin: 0 auto; }
+.cols3.short figure { text-align: center; }
+body.portrait .cols3.short { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+body.portrait .cols3.short figure img { max-height: none; width: 100%; }

@@ -104,8 +104,14 @@ int load_world(const char *filename) {
     enum { LT_NONE, LT_LIGHT, LT_ROTCENTER, LT_ZONE } lt = LT_NONE;
     int lt_index = 0;
 
-    W.npoly = 0; W.material_count = 0; W.nrot = 0; W.nzones = 0;
-    L.litmax = 0;
+    /* start from a clean world, so a map can be loaded over another one */
+    W.npoly = 0; W.material_count = 0; W.nrot = 0; W.nzones = 0; W.ncasters = 0;
+    memset(W.rot_count, 0, sizeof W.rot_count);
+    memset(W.rot_center_index, 0, sizeof W.rot_center_index);
+    memset(W.rot_center, 0, sizeof W.rot_center);
+    memset(W.rot_angles, 0, sizeof W.rot_angles);
+    memset(W.rot_angles_add, 0, sizeof W.rot_angles_add);
+    memset(&L, 0, sizeof L);
 
     while (fgets(line, sizeof line, f)) {
         /* ---- section starts ---- */
@@ -297,9 +303,15 @@ int load_world(const char *filename) {
     for (int i = 0; i < W.npoly; i++)
         if (W.pol2tex[i] == 0) W.pol2tex[i] = W.material_count + 1;
 
+    /* PolyNoMain: the shadow-casting polygons, in load order */
+    free(W.casters);
+    W.casters = malloc(sizeof(int) * (W.npoly + 1));
+    for (int i = 0; i < W.npoly; i++)
+        if (W.cast_shadow[i]) W.casters[W.ncasters++] = i;
+
     W.ntex = W.material_count + 1;
-    printf("World: %d polygons, %d materials, %d lights, %d zones, %d rotating objects\n",
-           W.npoly, W.material_count, L.litmax, W.nzones, W.nrot);
+    printf("World: %d polygons, %d materials, %d lights, %d zones, %d rotating objects, %d shadow casters\n",
+           W.npoly, W.material_count, L.litmax, W.nzones, W.nrot, W.ncasters);
 
     return load_textures(texnames);
 }

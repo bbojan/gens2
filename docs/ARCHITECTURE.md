@@ -34,15 +34,16 @@ flowchart TB
         HTML["index.html<br/>canvas, HUD, ☰ menu, help, touch overlay"]
         JS["main.js<br/>main loop, input, blit"]
         Canvas["2D canvas<br/>putImageData"]
-        LS[("localStorage<br/>invert Y")]
+        LS[("localStorage<br/>invert Y, last map")]
     end
 
     subgraph WASM["Engine (web/src, C → WebAssembly)"]
         Engine["engine.c<br/>state, tick, input, light firing, exports"]
-        Render["render.c<br/>transform, culling, lighting, rasteriser"]
+        Render["render.c<br/>transform, culling, lighting, rasteriser,<br/>coronas, FSAA"]
+        Shadow["shadow.c<br/>shadow casters, shadow rays"]
         Physics["physics.c<br/>collision, gravity, jump"]
         ASE["ase.c<br/>.ASE world loader"]
-        Tex["texture.c<br/>BMP loader, mipmaps"]
+        Tex["texture.c<br/>BMP loader, filter, mipmaps"]
         Math["math3d.c<br/>vector maths, rotations"]
         FB[("framebuffer + Z-buffer<br/>in WASM memory")]
     end
@@ -52,6 +53,8 @@ flowchart TB
         Bmp[("Textures/*.bmp")]
     end
 
+    Extra[("maps/*.ASE + maps.json<br/>fetched when chosen")]
+
     HTML --> JS
     JS -- "gens_key / gens_look / gens_touch / ..." --> Engine
     JS -- "gens_tick, gens_render" --> Engine
@@ -60,6 +63,8 @@ flowchart TB
     Engine --> ASE
     ASE --> Tex
     Render --> Math
+    Render --> Shadow
+    JS -- "fetch, FS.writeFile, gens_load_map" --> Extra
     Physics --> Math
     ASE --> Map
     Tex --> Bmp
@@ -71,7 +76,11 @@ flowchart TB
 
 Emscripten builds three files: `gens.wasm` (the engine), `gens.js` (the
 loader and runtime) and `gens.data` (the map and textures, mounted in a
-virtual file system at `/Maps` and `/Textures`).
+virtual file system at `/Maps` and `/Textures`). `build.sh` also copies the
+other maps from `Maps/` to `dist/maps/` with a `maps.json` list; the ☰ menu's
+Map select (or `?map=World2` in the URL) fetches one, writes it to
+`/Maps/extra/` in the virtual file system and calls `gens_load_map()`. The last
+choice is kept in `localStorage`.
 
 ## 2. Source files
 
@@ -79,10 +88,11 @@ virtual file system at `/Maps` and `/Textures`).
 |------|-------------|----------------|
 | `web/src/gens.h` | `GTypes3D`, `Globals` | Types (`vec3`, `quad`), limits, global state structs `W` (world), `L` (lights), `E` (engine), `IN` (input) |
 | `web/src/engine.c` | `GInit`, `GCamera`, `GInput`, `GFunCont`, `GVxLight` | Defaults/reset, camera look and movement, key handling, fired and head lights, simulation tick, functions exported to JS |
-| `web/src/render.c` | `GPolDraw`, `Draw_pas`, `GTransfr`, `GSpcPart`, `GShOptmz`, `RayTrace` | World transform, zone visibility, frustum and back-face culling, near-plane clipping, per-vertex lighting, scanline rasteriser, Z-buffer, alpha blending |
+| `web/src/render.c` | `GPolDraw`, `Draw_pas`, `GTransfr`, `GSpcPart`, `RayTrace`, `GLCorona`, `GEffects` (FSAA) | World transform, zone visibility, frustum and back-face culling, near-plane clipping, per-vertex and per-pixel lighting with shadow rays, scanline rasteriser, Z-buffer, alpha blending, light coronas, FSAA |
+| `web/src/shadow.c` | `GShOptmz`, `GRShadow` | Per light and frame: list of shadow-casting polygons the light shines on, clipped to the view, nearest first; ray tests with the last-hit cache; glass tints instead of blocking |
 | `web/src/physics.c` | `GPhysics` | Sphere-vs-polygon collision, gravity, jumping |
-| `web/src/ase.c` | `GLoadASE` | Parses `World.ASE`: materials, quads, lights, sphere zones, rotating objects; `fix_scene` axis rotation |
-| `web/src/texture.c` | `GTexture` | 24-bit BMP loading, "no texture" pattern, mipmaps, average colours |
+| `web/src/ase.c` | `GLoadASE` | Clears the old world, then parses an `.ASE` map: materials, quads, lights, sphere zones, rotating objects; `fix_scene` axis rotation |
+| `web/src/texture.c` | `GTexture`, `GEffects` | 24-bit BMP loading, "no texture" pattern, 3-pass blur filter, `GenerateMipMaps` port, average colours, corona sprite |
 | `web/src/math3d.c` | `GMath3D` | Normals, distances, point-in-quad, rotations |
 | `web/shell/index.html` | — | Page layout, settings menu, help, touch overlay |
 | `web/shell/main.js` | `GWinMnge`, `GDDraw7M` (replaced) | Main loop, keyboard/mouse/touch forwarding, menu, HUD, canvas blit |
@@ -104,7 +114,9 @@ virtual file system at `/Maps` and `/Textures`).
 | `gens_release_all()` | window blur, pointer lock lost | Clears held keys and buttons |
 | `gens_set_invert_y(on)` | Invert Y checkbox, saved preference | Sets `invertm` |
 | `gens_set_mode(m)` | resolution menu | 0–4 → 320×200 … 1280×960 |
-| `gens_stat(n)` | HUD and menu | Reads counters and toggle states |
+| `gens_stat(n)` | HUD and menu | Reads counters and toggle states (25 per-pixel, 26 shadows, 27 coronas, 28 FSAA, 29 rays, 30 ray skip, 31 shadow tolerance, 32 casters, 33 caster polygons in use) |
+| `gens_path_buffer()` | before `gens_load_map` | A 512-byte buffer JS writes the map path into |
+| `gens_load_map()` | Map select | Resets the engine and loads the map at that path |
 
 Keys travel as Windows virtual-key codes (`'W'`, `VK_F3`, ...) so the C code
 matches the original `GInput.pas` one for one.
@@ -323,13 +335,16 @@ keys for themselves. See the README for the full key list.
 
 | Area | Original | Port |
 |------|----------|------|
-| Ray-traced shadows (`C`, PgUp/PgDn, `,` `.`) | Yes | Not yet: keys toggle the setting, no effect |
-| Per-pixel lighting (`P`) | Yes | Not yet |
-| Lens flares / coronas (`K`) | Yes | Not yet |
-| FSAA (`F`) | Yes | Not yet |
-| Texture blur filter at load | 3 passes | Not applied |
-| Mipmaps | Custom sampled filter | 2×2 box filter |
-| Screenshots (`Q`), vsync (`V`) | Yes | Not ported |
+| Ray-traced shadows (`C`, PgUp/PgDn, `,` `.`) | Yes | Yes (`shadow.c`) |
+| Per-pixel lighting (`P`) | Yes | Yes |
+| Light coronas (`K`) | Yes, but skipped at 1280×960 (Build 13 bug) | Yes, at every resolution |
+| FSAA (`F`) | Yes | Yes |
+| Texture blur filter at load | 3 passes | Same |
+| Mipmaps | `GenerateMipMaps` sampled filter | Same |
+| Choosing a map | Edit the source | ☰ menu Map select or `?map=` |
+| Screenshots (`Q`) | A BMP every frame while recording | One PNG per press |
+| Vsync / refresh rate (`V`) | DirectDraw | The browser decides |
+| `Gens2.log`, 3DNow! paths | Yes | Not needed |
 | On-screen help / HUD | Drawn with GDI | HTML panels over the canvas |
 | Depth sort | Off-by-one range (sorts 0..n−1 of a 1-based array) | Sorts all polygons |
 | Not in any zone | Nothing drawn | Same (kept) |

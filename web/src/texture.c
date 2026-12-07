@@ -1,9 +1,10 @@
-/* Port of GTexture.pas: BMP loading and mipmaps.
+/* Port of GTexture.pas: BMP loading, mipmaps and the "pre-rendered
+ * bilinear" filter from GEffects.pas.
  * Copyright 2004-2007 Dimitar Vangelovski, GPL v2.
  *
- * Simplification for the first port: mipmaps are a plain 2x2 box filter
- * and the original "pre-rendered bilinear" blur passes (GEffects.Filter)
- * are not applied yet. */
+ * As in SetupMipMaps: level 0 gets three filter passes, every mip level is
+ * built straight from level 0 with a (2^L+1)-wide box around each sample
+ * (GenerateMipMaps) and then filtered once more. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,20 +57,55 @@ static void gen_notex(uint32_t *t) {
         }
 }
 
+/* GEffects.Filter: each texel becomes the average of itself and the
+ * average of its 4 neighbours, in place, column by column. */
+static void filter(uint32_t *t, int n) {
+    for (int xx = 0; xx < n; xx++)
+        for (int yy = 0; yy < n; yy++) {
+            uint32_t c5 = t[yy * n + xx];
+            uint32_t c1 = xx > 0 ? t[yy * n + xx - 1] : c5;
+            uint32_t c2 = xx < n - 1 ? t[yy * n + xx + 1] : c5;
+            uint32_t c3 = yy > 0 ? t[(yy - 1) * n + xx] : c5;
+            uint32_t c4 = yy < n - 1 ? t[(yy + 1) * n + xx] : c5;
+            uint32_t r[5], g[5], b[5];
+            color2rgb(c1, &r[0], &g[0], &b[0]); color2rgb(c2, &r[1], &g[1], &b[1]);
+            color2rgb(c3, &r[2], &g[2], &b[2]); color2rgb(c4, &r[3], &g[3], &b[3]);
+            color2rgb(c5, &r[4], &g[4], &b[4]);
+            t[yy * n + xx] = rgb2color((((r[0] + r[1] + r[2] + r[3]) >> 2) + r[4]) >> 1,
+                                       (((g[0] + g[1] + g[2] + g[3]) >> 2) + g[4]) >> 1,
+                                       (((b[0] + b[1] + b[2] + b[3]) >> 2) + b[4]) >> 1);
+        }
+}
+
+/* average of the (2*fl+1)^2 box around src[a][b] */
+static uint32_t box(const uint32_t *src, int a, int b, int fl) {
+    uint32_t sr = 0, sg = 0, sb = 0, r, g, bl;
+    for (int x = a - fl; x <= a + fl; x++)
+        for (int y = b - fl; y <= b + fl; y++) {
+            color2rgb(src[x * 256 + y], &r, &g, &bl);
+            sr += r; sg += g; sb += bl;
+        }
+    uint32_t n = (uint32_t)(2 * fl + 1) * (2 * fl + 1);
+    return rgb2color(sr / n, sg / n, sb / n);
+}
+
+/* GenerateMipMaps: level L samples level 0 every 2^L texels, working in from
+ * all four corners so the result stays symmetric; samples on the first row
+ * or column are copied, the rest are box-averaged (block 2^L - 1). */
 static void gen_mips(texture_t *t) {
+    const uint32_t *src = t->lvl[0];
     for (int l = 1; l < MIP_LEVELS; l++) {
-        int s = 256 >> l, ps = s * 2;
-        uint32_t *src = t->lvl[l - 1], *dst = t->lvl[l];
-        for (int y = 0; y < s; y++)
-            for (int x = 0; x < s; x++) {
-                uint32_t r = 0, g = 0, b = 0, cr, cg, cb;
-                const uint32_t *q = &src[(y * 2) * ps + x * 2];
-                color2rgb(q[0], &cr, &cg, &cb); r += cr; g += cg; b += cb;
-                color2rgb(q[1], &cr, &cg, &cb); r += cr; g += cg; b += cb;
-                color2rgb(q[ps], &cr, &cg, &cb); r += cr; g += cg; b += cb;
-                color2rgb(q[ps + 1], &cr, &cg, &cb); r += cr; g += cg; b += cb;
-                dst[y * s + x] = rgb2color(r >> 2, g >> 2, b >> 2);
+        int s = 256 >> l, step = 1 << l, fl = step - 1, h = s / 2;
+        uint32_t *dst = t->lvl[l];
+        for (int i = 0; i < h; i++)
+            for (int j = 0; j < h; j++) {
+                int ii = i * step, jj = j * step, edge = !(ii > 0 && jj > 0);
+                dst[i * s + j]                   = edge ? src[ii * 256 + jj]               : box(src, ii, jj, fl);
+                dst[i * s + s - 1 - j]           = edge ? src[ii * 256 + 255 - jj]         : box(src, ii, 255 - jj, fl);
+                dst[(s - 1 - i) * s + j]         = edge ? src[(255 - ii) * 256 + jj]       : box(src, 255 - ii, jj, fl);
+                dst[(s - 1 - i) * s + s - 1 - j] = edge ? src[(255 - ii) * 256 + 255 - jj] : box(src, 255 - ii, 255 - jj, fl);
             }
+        filter(dst, s);
     }
 }
 
@@ -91,7 +127,15 @@ int load_textures(char texnames[][256]) {
         t->avg_r = (uint8_t)(sr >> 16);
         t->avg_g = (uint8_t)(sg >> 16);
         t->avg_b = (uint8_t)(sb >> 16);
+        for (int pass = 0; pass < 3; pass++) filter(t->lvl[0], 256);
         gen_mips(t);
     }
     return ok;
+}
+
+/* The lens flare sprite (LoadBMPFree(lightlens, texlight)) */
+void load_corona_texture(void) {
+    if (!E.corona) E.corona = calloc(256 * 256, 4);
+    if (!load_bmp(GENS_DATA_ROOT "/Textures/LightCorona.bmp", E.corona))
+        printf("No corona texture; lens flares will be blank\n");
 }

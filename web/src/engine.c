@@ -234,15 +234,37 @@ static void key_input(int k) {
     }
 }
 
+/* Load a world (.ASE) and start over in it: default settings, eye at the
+ * origin, as when Gens2.exe starts. The player's invert-Y choice is kept. */
+int load_map(const char *path) {
+    int invert = E.invertm;
+    reset_engine();
+    E.invertm = invert;
+    E.headlight = 0;
+    E.on_ground = 0;
+    int ok = load_world(path);
+    fix_scene();
+    shadow_world_loaded();
+    compute_world_axes();
+    return ok;
+}
+
 /* ---- Exports ------------------------------------------------------------ */
 EMSCRIPTEN_KEEPALIVE int gens_init(void) {
     memset(&IN, 0, sizeof IN);
     reset_engine();
-    int ok = load_world(GENS_DATA_ROOT "/Maps/World.ASE");
-    fix_scene();
+    load_corona_texture();
+    int ok = load_map(GENS_DATA_ROOT "/Maps/World.ASE");   /* the default map */
     set_mode(2);   /* 640x480 */
-    compute_world_axes();
     return ok;
+}
+
+/* JS writes a file path here (UTF-8, 0-terminated), then calls gens_load_map */
+static char map_path[512];
+EMSCRIPTEN_KEEPALIVE char *gens_path_buffer(void) { return map_path; }
+EMSCRIPTEN_KEEPALIVE int gens_load_map(void) {
+    map_path[sizeof map_path - 1] = 0;
+    return load_map(map_path);
 }
 
 /* One simulation step. The original ran logic once per frame, locked to
@@ -307,6 +329,15 @@ EMSCRIPTEN_KEEPALIVE int gens_stat(int what) {
     case 22: return (int)E.eye.z;
     case 23: return E.on_ground;
     case 24: return W.nzones;
+    case 25: return E.prpixel;
+    case 26: return E.cast_shadows;
+    case 27: return E.lensfv;
+    case 28: return E.fsaa;
+    case 29: return E.rays_cast;
+    case 30: return E.raytrace_skip;
+    case 31: return E.shadow_tolerance;
+    case 32: return W.ncasters;
+    case 33: return E.shadow_polys;
     default: return 0;
     }
 }

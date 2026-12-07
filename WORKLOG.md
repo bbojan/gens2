@@ -252,3 +252,92 @@ in response. Newest entries go at the bottom.
   overflows at either size, diagrams render, the live demo iframe loads and
   unloads, no console errors.
 - Not pushed.
+
+---
+
+## 2026-12-07 — What is left to port
+
+**Prompt:**
+> did we port everything ? does it say whats left to port
+
+**Done:**
+- Checked the C port against the Pascal sources and the docs. Not everything
+  is ported. What's left is listed in `docs/ARCHITECTURE.md` §9 ("Differences
+  from the original"), on slides 123–124 of the presentation, and in earlier
+  WORKLOG entries. `README.md` only links to that table and has no status
+  section of its own.
+- Not listed anywhere: only `Maps/World.ASE` is packed into the web build, so
+  the five worlds in `Maps/Test Maps/` can't be loaded; the original's log
+  file and refresh-rate choice aren't ported either (the browser has no
+  equivalent).
+- No code or doc changes. Not committed.
+
+---
+
+## 2026-12-07 — Missing features, map chooser, presentation update
+
+**Prompt:**
+> add the missing features
+> have the default map loader
+> add a chooser to be able to change from a list of all that we have
+> update the presentation if needed
+> commit push
+
+**Done:**
+- **Ray-traced shadows** (`GShOptmz` + `GRShadow` → new `web/src/shadow.c`):
+  only polygons marked "cast shadow" can block light (158 in World.ASE). Each
+  frame, every light gets its own list of casters, nearest first. A caster is
+  listed only if the light shines on it and it is in view, or its shadow can
+  reach the view (`ClipShadowCastingPolygon`). Ray tests try the last
+  polygon that blocked the light first (`ShadowOccured` /
+  `PotentialShadowPoly`). Transparent polygons tint the light instead of
+  blocking it.
+- **Per-pixel lighting** (`RayTrace`, key `P`): `render.c` has a per-pixel span
+  that gets depth from the polygon plane and casts a shadow ray every
+  `raytrace_skip` pixels (PgUp/PgDn). Lights with `shadow == 2` go per pixel;
+  the rest stay per vertex, as in the original. `C` toggles shadows and `,` `.`
+  change the shadow tolerance; both now take effect.
+- **Light coronas** (`GLCorona`, key `K`): `LightCorona.bmp` is drawn
+  additively and depth-tested after the alpha polygons. The original skipped
+  coronas at 1280×960 (the Build 13 bug); the port draws them at every
+  resolution.
+- **FSAA** (`GEffects`, key `F`): 5-tap in-place filter before the crosshair.
+- **Texture filters** (`GEffects`): 3 blur passes on level 0 at load, and
+  `GenerateMipMaps` ported (each level a box filter of level 0, then filtered).
+- **Map loader:** `load_map()` in `engine.c` resets the engine and the world
+  (`load_world` now clears all old state) and loads a new `.ASE`. World.ASE is
+  still packed into `gens.data` and is the default. `build.sh` copies every
+  other map in `Maps/` to `dist/maps/` and writes `maps/maps.json`. New exports
+  `gens_path_buffer()` and `gens_load_map()`; the build exports `FS` too.
+- **Chooser:** ☰ menu → Map select lists World (default) plus the five test
+  maps. Choosing one fetches it, writes it to `/Maps/extra/` and loads it. The
+  choice is saved in `localStorage`; `?map=World2` in the URL works too. New
+  menu checkboxes for shadows, per-pixel, coronas and FSAA; a Screenshot
+  button and `Q` save a PNG. The HUD shows casters, rays, ray skip and
+  tolerance. `gens_stat` gained 25–33.
+- Bug found while testing: the map loader waited on `requestAnimationFrame`,
+  which never fires in a hidden tab, so it hung. It now waits with a 30 ms
+  timeout.
+- Measured at 640×480, one frame: shadows off 2.0 ms native / 1.4 ms in the
+  browser; per-vertex shadows 2.9 / 2.85 ms; per-pixel 12.8 / 5.9 ms; FSAA
+  adds about 0.7 ms. All 6 maps load natively and in the browser (World2:
+  4,236 polygons, 194 casters). No console errors.
+- `web/tools/shot.c` gained `map FILE` and `time N`. `shots.txt` dropped the
+  rotation frames and added shadows off/vertex/pixel, coronas on/off, FSAA
+  off/on and one view per test map. All 35 slide images were re-rendered with
+  the new engine.
+- Presentation (still exactly 128 slides): updated TL;DR numbers, per-vertex vs
+  per-pixel (with images), coronas, architecture (shadow.c), file mapping,
+  lines of code (~2,700), textures, lighting. "Objects and zones" became
+  "Shadows in C". Also updated: settings menu; Gallery 2 → other maps;
+  wireframe + FSAA; rotation → shadows; performance table; download size;
+  prompts 11–21; shots.sh → "Round 2"; differences; roadmap; try it. The demo
+  iframe's `allow` is now just `fullscreen`, because `pointer-lock` gave a
+  console warning. Checked the changed slides at desktop size and at 375×812
+  and fixed an overflow on slide 30.
+- Docs: `docs/ARCHITECTURE.md` (diagram, file table with `shadow.c`, new
+  exports, map loading, §9 differences) and `README.md` (browser version
+  status).
+- Still not ported: saving a screenshot every frame (Q now saves one PNG),
+  vsync and refresh-rate control, `Gens2.log` and the 3DNow! paths (the browser
+  version doesn't need them). Touch still hasn't been tested on a real phone.

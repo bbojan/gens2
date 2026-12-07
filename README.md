@@ -37,6 +37,14 @@ server, e.g. `python3 -m http.server -d web/dist`. A GitHub Actions workflow
 (`.github/workflows/pages.yml`) builds and deploys it to GitHub Pages on every
 push to `main`.
 
+The browser version has every rendering feature of the original: ray-traced
+shadows per vertex and per pixel (`C`, `P`, PgUp/PgDn, `,` `.`), light coronas
+(`K`), FSAA (`F`) and the original texture filters. `Maps/World.ASE` loads by
+default; the ☰ menu's **Map** select switches to any other map in `Maps/`
+(also `?map=World2` in the URL), and `Q` saves a PNG screenshot. Not carried
+over: recording a screenshot every frame, vsync control, `Gens2.log` and the
+3DNow! code paths.
+
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the browser port is
