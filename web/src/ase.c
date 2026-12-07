@@ -87,7 +87,7 @@ enum { ST_NONE, ST_MATERIALS, ST_GEOM, ST_VERTS, ST_FACES, ST_GEOM_TAIL, ST_LIGH
 
 int load_world(const char *filename) {
     FILE *f = fopen(filename, "r");
-    if (!f) { printf("Cannot open %s\n", filename); return 0; }
+    if (!f) { printf("Cannot open %s\n", filename); write2log("FAILED !!!", 1); return 0; }
 
     char line[1024];
     int state = ST_NONE;
@@ -313,6 +313,7 @@ int load_world(const char *filename) {
     printf("World: %d polygons, %d materials, %d lights, %d zones, %d rotating objects, %d shadow casters\n",
            W.npoly, W.material_count, L.litmax, W.nzones, W.nrot, W.ncasters);
 
+    write2log("OK", 1);
     return load_textures(texnames);
 }
 

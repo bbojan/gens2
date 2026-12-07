@@ -45,7 +45,6 @@ function keyEvent(e, down) {
   if (e.target instanceof HTMLSelectElement) return;
   if (down && (e.code === 'F1' || (e.key === '?'))) { toggleHelp(); e.preventDefault(); return; }
   if (e.code === 'Escape') { closePanels(); return; }
-  if (e.code === 'KeyQ') { if (down && !e.repeat) screenshot(); e.preventDefault(); return; }
   const vk = toVK(e.code);
   if (!vk) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;   // leave browser shortcuts alone
@@ -174,7 +173,10 @@ for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
   tFire.addEventListener(ev, () => hold(tFire, false));
 
 // ---------------------------------------------------------------- menu
-function closePanels() { menu.classList.remove('open'); help.classList.remove('open'); }
+function closePanels() {
+  menu.classList.remove('open'); help.classList.remove('open');
+  document.getElementById('logPanel').classList.remove('open');
+}
 function toggleHelp() { help.classList.toggle('open'); }
 document.getElementById('menuBtn').addEventListener('click', () => {
   if (document.pointerLockElement) document.exitPointerLock();
@@ -198,18 +200,93 @@ const optRes = document.getElementById('optRes');
 optRes.addEventListener('change', () => E && E.gens_set_mode(+optRes.value));
 
 // ---------------------------------------------------------------- screenshots
-// The original saved BMPs to ScreenShots\ (Q); here the canvas is saved as PNG.
-function screenshot() {
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `gens2-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  });
+// As in the original, the engine writes ScreenShots/Gens<N>.bmp: F9 one shot,
+// Q one per frame until Q again. Here that folder is in memory, so the page
+// hands the files to the browser: an F9 shot downloads at once, a Q recording
+// downloads as one .zip when it stops. Downloaded files are deleted.
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-document.getElementById('shotBtn').addEventListener('click', screenshot);
+
+const CRC = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c;
+});
+function crc32(d) {
+  let c = 0xffffffff;
+  for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+// a .zip with the files stored (BMPs, no compression needed for this)
+function makeZip(files) {
+  const parts = [], central = [];
+  let off = 0;
+  for (const { name, data } of files) {
+    const nm = new TextEncoder().encode(name), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 10, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, nm.length, true);
+    parts.push(h, nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 10, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(c, nm);
+    off += 30 + nm.length + data.length;
+  }
+  const size = central.reduce((n, x) => n + x.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, end], { type: 'application/zip' });
+}
+
+let shotNo = 0, shotAuto = 0, recFrom = 1;
+function takeShotFiles(from, to) {
+  const dir = Module.UTF8ToString(E.gens_shot_dir()), files = [];
+  for (let n = from; n <= to; n++) {
+    const path = `${dir}/Gens${n}.bmp`;
+    if (!Module.FS.analyzePath(path).exists) continue;
+    files.push({ name: `Gens${n}.bmp`, data: Module.FS.readFile(path) });
+    Module.FS.unlink(path);
+  }
+  E.gens_shots_cleared();
+  return files;
+}
+function checkShots() {
+  const no = E.gens_stat(36), auto = E.gens_stat(35);
+  if (auto && !shotAuto) recFrom = shotNo + 1;
+  if (!auto && shotAuto) {
+    const files = takeShotFiles(recFrom, no);
+    if (files.length) download(makeZip(files), `ScreenShots-Gens${recFrom}-${no}.zip`);
+  } else if (!auto && no > shotNo) {
+    for (const f of takeShotFiles(shotNo + 1, no)) download(new Blob([f.data], { type: 'image/bmp' }), f.name);
+  }
+  shotNo = no; shotAuto = auto;
+}
+document.getElementById('shotBtn').addEventListener('click', () => tapKey(120));   // F9
+
+// ---------------------------------------------------------------- Gens2.log
+const logPanel = document.getElementById('logPanel');
+const logText = document.getElementById('logText');
+function readLog() {
+  try { return Module.FS.readFile(Module.UTF8ToString(E.gens_log_path()), { encoding: 'utf8' }); }
+  catch (_) { return '(no log yet)'; }
+}
+document.getElementById('logBtn').addEventListener('click', () => {
+  logText.textContent = readLog();
+  menu.classList.remove('open');
+  logPanel.classList.add('open');
+});
+document.getElementById('logClose').addEventListener('click', () => logPanel.classList.remove('open'));
+document.getElementById('logSave').addEventListener('click', () =>
+  download(new Blob([readLog()], { type: 'text/plain' }), 'Gens2.log'));
 
 // ---------------------------------------------------------------- maps
 // maps/maps.json (written by build.sh) lists every map. World.ASE is packed
@@ -284,33 +361,68 @@ function blit() {
   ctx.putImageData(image, 0, 0);
 }
 
+// V (vsync) on: draw once per display refresh (requestAnimationFrame).
+// V off: draw as fast as the CPU allows, like a DirectDraw flip without
+// waiting; the browser still shows at most one picture per refresh, but the
+// FPS counter shows how many the engine renders. Logic stays at 32 ms ticks.
 let last = 0, acc = 0, frames = 0, fpsT = 0, fps = 0;
-function frame(t) {
-  requestAnimationFrame(frame);
+function step(t) {
   if (!last) last = t;
   acc += Math.min(t - last, 250);
   last = t;
   let n = 0;
   while (acc >= TICK_MS && n < 5) { E.gens_tick(); acc -= TICK_MS; n++; }
   if (n === 5) acc = 0;
+  if (n) checkShots();
   E.gens_render();
   blit();
   frames++;
   if (t - fpsT >= 1000) { fps = frames; frames = 0; fpsT = t; }
-  let text = `FPS ${fps}  ${imgW}x${imgH}`;
+  const hz = E.gens_stat(38);
+  let text = `FPS ${fps}  ${imgW}x${imgH}  ${E.gens_stat(34) ? `vsync${hz ? ' ' + hz + ' Hz' : ''}` : 'no vsync'}`;
+  if (E.gens_stat(35)) text += '  ● REC';
+  if (E.gens_stat(37) > 0) text += `\nWriting ScreenShot ${Module.UTF8ToString(E.gens_shot_name())}`;
   if (E.gens_stat(10))
     text += `\npolys ${E.gens_stat(0)}/${E.gens_stat(1)}  lights ${E.gens_stat(2)}  FOV ${E.gens_stat(3)}` +
             `\nlight intensity ${E.gens_stat(12)}  ${E.gens_stat(8) ? 'static' : 'rocket'} lights` +
             `\nshadows ${E.gens_stat(26) ? 'on' : 'off'}  casters ${E.gens_stat(33)}/${E.gens_stat(32)}  rays ${E.gens_stat(29)}` +
-            `\n${E.gens_stat(25) ? 'per-pixel' : 'per-vertex'} light  ray skip ${E.gens_stat(30)}  tolerance ${E.gens_stat(31)}`;
+            `\n${E.gens_stat(25) ? 'per-pixel' : 'per-vertex'} light  ray skip ${E.gens_stat(30)}  tolerance ${E.gens_stat(31)}` +
+            `${E.gens_stat(39) ? '  SIMD' : ''}`;
   hud.textContent = text;
 }
+
+// the display's refresh rate, from 60 synced frames (the original set it per
+// video mode, Screen_Refresh_* = 60 Hz). Gaps over 100 ms (a throttled or
+// hidden page) are not counted.
+const rafGaps = [];
+let rafPrev = 0, refreshDone = false;
+function measureRefresh(t) {
+  if (refreshDone) return;
+  const g = t - rafPrev;
+  rafPrev = t;
+  if (g <= 0 || g > 100 || document.hidden) return;
+  rafGaps.push(g);
+  if (rafGaps.length === 60) {
+    refreshDone = true;
+    const med = rafGaps.sort((a, b) => a - b)[30];
+    E.gens_set_refresh(Math.round(1000 / med));
+  }
+}
+
+const chan = new MessageChannel();
+function schedule() {
+  if (E.gens_stat(34) || document.hidden) requestAnimationFrame(onFrame);
+  else chan.port2.postMessage(0);
+}
+function onFrame(t) { measureRefresh(t); step(performance.now()); schedule(); }
+chan.port1.onmessage = () => { step(performance.now()); schedule(); };
 
 function start() {
   E = {};
   for (const name of ['gens_init', 'gens_tick', 'gens_render', 'gens_framebuffer', 'gens_width', 'gens_height',
     'gens_key', 'gens_look', 'gens_mouse_button', 'gens_touch', 'gens_fire', 'gens_release_all',
-    'gens_set_invert_y', 'gens_set_mode', 'gens_stat', 'gens_path_buffer', 'gens_load_map'])
+    'gens_set_invert_y', 'gens_set_mode', 'gens_stat', 'gens_path_buffer', 'gens_load_map',
+    'gens_set_refresh', 'gens_log_path', 'gens_shot_dir', 'gens_shot_name', 'gens_shots_cleared'])
     E[name] = Module['_' + name];
   const ok = E.gens_init();
   const saved = localStorage.getItem(INVERT_KEY);
@@ -318,7 +430,7 @@ function start() {
   syncMenu();
   statusEl.style.display = 'none';
   if (!ok) console.warn('Some files failed to load; see messages above.');
-  requestAnimationFrame(frame);
+  requestAnimationFrame(onFrame);
   // the default map is already loaded; switch if the URL or last visit asks for another
   loadMapList().then(() => {
     const want = new URLSearchParams(location.search).get('map') || localStorage.getItem(MAP_KEY) || 'World';

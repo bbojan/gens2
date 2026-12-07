@@ -7,12 +7,12 @@ ROOT=..
 OUT=dist
 mkdir -p "$OUT"
 
-emcc src/*.c -O3 -flto -std=gnu11 -Wall -Wno-misleading-indentation \
+emcc src/*.c -O3 -flto -msimd128 -std=gnu11 -Wall -Wno-misleading-indentation \
   -o "$OUT/gens.js" \
   -sENVIRONMENT=web \
   -sALLOW_MEMORY_GROWTH=1 \
   -sINITIAL_MEMORY=64MB \
-  -sEXPORTED_RUNTIME_METHODS=HEAPU8,FS \
+  -sEXPORTED_RUNTIME_METHODS=HEAPU8,FS,UTF8ToString \
   -sINVOKE_RUN=0 \
   --preload-file "$ROOT/Maps/World.ASE@/Maps/World.ASE" \
   --preload-file "$ROOT/Textures@/Textures" \

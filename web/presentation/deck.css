@@ -281,3 +281,7 @@ body.portrait figure { text-align: center; }
 .cols3.short figure { text-align: center; }
 body.portrait .cols3.short { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 body.portrait .cols3.short figure img { max-height: none; width: 100%; }
+/* two prompts side by side */
+.split.duo .prompt { padding: 22px 22px; margin-bottom: 14px; }
+.split.duo .prompt q { font-size: 20px; }
+body.portrait .split.duo .prompt q { font-size: 24px; }

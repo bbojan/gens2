@@ -51,6 +51,26 @@ void closest_point_on_line(vec3 a, vec3 b, vec3 p, vec3 *out) {
 }
 
 /* Is point x inside quad p (point already lies in the plane) */
+#ifdef __wasm_simd128__
+/* The __USE_3DNOW__ build of GMath3D.InsideTest used Dot_3DNow (G3DNowFn.pas:
+ * pfmul/pfacc on two floats at a time) for the four edge tests. The wasm
+ * counterpart is SIMD128: all four edges in one go, one lane per edge. */
+#include <wasm_simd128.h>
+int inside_test(const quad *p, vec3 x) {
+    const vec3 *t = p->t;
+    v128_t ax = wasm_f32x4_make(t[0].x, t[1].x, t[2].x, t[3].x);
+    v128_t ay = wasm_f32x4_make(t[0].y, t[1].y, t[2].y, t[3].y);
+    v128_t az = wasm_f32x4_make(t[0].z, t[1].z, t[2].z, t[3].z);
+    v128_t ex = wasm_f32x4_sub(wasm_i32x4_shuffle(ax, ax, 1, 2, 3, 0), ax);
+    v128_t ey = wasm_f32x4_sub(wasm_i32x4_shuffle(ay, ay, 1, 2, 3, 0), ay);
+    v128_t ez = wasm_f32x4_sub(wasm_i32x4_shuffle(az, az, 1, 2, 3, 0), az);
+    v128_t dx = wasm_f32x4_sub(wasm_f32x4_splat(x.x), ax);
+    v128_t dy = wasm_f32x4_sub(wasm_f32x4_splat(x.y), ay);
+    v128_t dz = wasm_f32x4_sub(wasm_f32x4_splat(x.z), az);
+    v128_t dot = wasm_f32x4_add(wasm_f32x4_add(wasm_f32x4_mul(dx, ex), wasm_f32x4_mul(dy, ey)), wasm_f32x4_mul(dz, ez));
+    return !wasm_v128_any_true(wasm_f32x4_lt(dot, wasm_f32x4_splat(0)));
+}
+#else
 int inside_test(const quad *p, vec3 x) {
     for (int i = 0; i < 4; i++) {
         const vec3 *a = &p->t[i], *b = &p->t[(i + 1) & 3];
@@ -59,6 +79,7 @@ int inside_test(const quad *p, vec3 x) {
     }
     return 1;
 }
+#endif
 
 /* Rotate a point around an arbitrary center */
 void arbitrary_rotation(vec3 old, vec3 *out, vec3 center, vec3 angle) {

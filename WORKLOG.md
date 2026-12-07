@@ -343,3 +343,70 @@ in response. Newest entries go at the bottom.
   version doesn't need them). Touch still hasn't been tested on a real phone.
 - Committed as `2bb142e` and pushed to `origin/main`. The Pages workflow
   (run 47762034578) succeeded; `maps/maps.json` is live.
+
+---
+
+## 2026-12-07 — The last missing features, then the presentation
+
+**Prompt:**
+> finish all the missinf features before presentation update
+> when finished verify that we have the game on the gh page and the presentation under presentation subfolder
+
+**Done:**
+- Read the original code for what was left. `Q` toggles `autoscrshot` and F9
+  sets `ScrShot` (`GInput`, `GWinMnge`). `Common_Functions_Update` then calls
+  `Take_ScreenShot` (`GMisc`), which writes 24-bit BMPs
+  `ScreenShots\Gens<N>.bmp`. `V` toggles `vsync`, but nothing reads the flag:
+  `Flip` always waits for the vertical blank. The refresh rate is the
+  constant `Screen_Refresh_* = 60`. `GOut2Log` writes `Gens2.log`. 3DNow!
+  (`G3DNowFn`) is used only by the `__USE_3DNOW__` build of `InsideTest`; its
+  other uses are commented out.
+- **Screenshots** (new `web/src/screenshot.c`): F9 takes one shot and Q takes
+  one every 32 ms tick. Each is a bottom-up 24-bit BMP named
+  `ScreenShots/Gens<N>.bmp`, numbered as in the original, written to the
+  in-memory file system. The page downloads an F9 shot at once and a Q
+  recording as one stored .zip when Q is pressed again; the zip writer with
+  CRC32 is in `main.js`. Downloaded files are deleted. Recording stops at
+  384 MB. The HUD shows "Writing ScreenShot GensN.bmp" and "● REC". The
+  Screenshot menu button is now F9.
+- **Vsync** (`V`): now does something. On (the default) renders once per
+  display refresh with `requestAnimationFrame`. Off renders as fast as
+  possible through a `MessageChannel` loop: about 400 FPS at 640×480. Logic
+  stays at 32 ms ticks, and a hidden tab falls back to rAF. It starts on
+  because the original's picture was always synced in practice.
+- **Refresh rate:** the page measures the display from 60 synced frames,
+  skipping gaps over 100 ms, and calls `gens_set_refresh(hz)`. It goes into
+  `Gens2.log` and the HUD, and the "Setting display mode" line uses it. Only
+  checked with simulated 144 Hz timestamps: the in-app pane throttles rAF to
+  about 1 FPS, so it never measured a real rate here.
+- **Gens2.log** (new `web/src/log.c`, port of `GOut2Log`): same header, the
+  same "step...  OK --- N ms." lines and "Total time for this block". Logged
+  steps: engine start, corona texture, world, textures, detail filter, mip
+  generation, mip filter, 3-D setup, display mode, map changes.
+  `load_textures` now runs in those four passes, like the original. Shown from
+  ☰ → Gens2.log, with a Download button. Native tools write it under
+  `GENS_LOG_FILE` (`shots.sh` uses its temp dir).
+- **3DNow! → WASM SIMD:** `inside_test` in `math3d.c` does the four edge dot
+  products in one `f32x4` when built with `-msimd128` (now in `build.sh`).
+  Native builds keep the scalar version. Per-pixel lighting at the start view
+  went from 9.6 ms to 7.6 ms per frame with the same ray count, so it stays on.
+  Needs a browser with WASM SIMD (Chrome 91+, Firefox 89+, Safari 16.4+).
+- Exports added: `gens_set_refresh`, `gens_log_path`, `gens_shot_dir`,
+  `gens_shot_name`, `gens_shots_cleared`. `UTF8ToString` is now exported.
+  `gens_stat` 34–39 added. Menu: Vsync and Record checkboxes, Screenshot (F9)
+  and Gens2.log buttons. Help lists F9, Q and V.
+- Tested in the in-app browser:
+  - an F9 BMP matches the framebuffer pixel for pixel (921,654 bytes);
+  - a Q recording downloaded a 5-file zip and the folder was emptied;
+  - `unzip -t` accepts a zip from the same writer;
+  - V shows 400 FPS with vsync off;
+  - the log panel works, World2 loads, no console errors;
+  - the native build still works.
+- Presentation, still exactly 128 slides: TL;DR (~3,100 lines, 107 KB wasm, 22
+  prompts), file mapping (log.c, screenshot.c, SIMD), lines of code, JS↔WASM
+  API, frame loop (V), settings menu, performance (SIMD row), download size,
+  prompts 11–22, "Rounds 2 and 3" (both prompts), differences (now titled
+  "Everything ported, plus a little more"), roadmap, try it. Fixed overflow on
+  the API and rounds slides; checked at desktop size and 375×812.
+- Docs: `docs/ARCHITECTURE.md` (diagram, file table, exports, stats, §9) and
+  `README.md`.

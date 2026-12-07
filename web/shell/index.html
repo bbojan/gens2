@@ -27,7 +27,12 @@
     border: 1px solid #446; border-radius: 10px; padding: 12px 14px; max-height: calc(100% - 60px);
     overflow: auto; display: none; min-width: 230px; }
   #help { left: 10px; right: auto; max-width: 560px; }
-  #menu.open, #help.open { display: block; }
+  #menu.open, #help.open, #logPanel.open { display: block; }
+  #logPanel { position: fixed; left: 10px; right: 10px; top: 48px; z-index: 7; max-width: 760px; margin: 0 auto;
+    background: rgba(10,10,20,.96); border: 1px solid #446; border-radius: 8px; padding: 12px; display: none; }
+  #logPanel h3 { margin: 0 0 8px; color: #0ff; font-size: 13px; }
+  #logPanel pre { margin: 0 0 8px; max-height: 60vh; overflow: auto; font-size: 11px; white-space: pre-wrap; color: #cfc; }
+  #logPanel .row { display: flex; gap: 6px; }
   #menu h3, #help h3 { margin: 0 0 8px; color: #0ff; font-size: 13px; }
   #menu label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
   #menu .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -75,6 +80,8 @@
   <label><input type="checkbox" data-key="84" data-stat="8"> Fire static lights instead of rockets (T)</label>
   <label><input type="checkbox" data-key="82" data-stat="13"> Old (Gens 1) renderer (R)</label>
   <label><input type="checkbox" data-key="113" data-stat="10"> Stats (F2)</label>
+  <label><input type="checkbox" data-key="86" data-stat="34"> Vsync: one frame per display refresh (V)</label>
+  <label><input type="checkbox" data-key="81" data-stat="35"> Record screenshots every frame (Q)</label>
   <label>Resolution
     <select id="optRes">
       <option value="0">320×200</option><option value="1">512×384</option><option value="2">640×480</option>
@@ -88,9 +95,16 @@
     <button data-tap="8">Remove last light</button>
     <button data-tap="35">Level view</button>
     <button data-tap="36">Reset</button>
-    <button id="shotBtn">Screenshot</button>
+    <button id="shotBtn">Screenshot (F9)</button>
+    <button id="logBtn">Gens2.log</button>
     <button id="helpBtn">Help</button>
   </div>
+</div>
+
+<div id="logPanel">
+  <h3>Gens2.log</h3>
+  <pre id="logText"></pre>
+  <div class="row"><button id="logSave">Download</button><button id="logClose">Close</button></div>
 </div>
 
 <div id="help">
@@ -109,7 +123,9 @@
     <tr><td>C P K F</td><td>Shadows, per-pixel lighting, light coronas, anti-aliasing</td></tr>
     <tr><td>PgUp / PgDn</td><td>Shadow quality up / down (shadow ray every N pixels)</td></tr>
     <tr><td>, / .</td><td>Shadow tolerance down / up</td></tr>
-    <tr><td>Q</td><td>Save a screenshot (PNG)</td></tr>
+    <tr><td>F9</td><td>Screenshot: ScreenShots/Gens&lt;N&gt;.bmp, downloaded at once</td></tr>
+    <tr><td>Q</td><td>Record a screenshot every frame; Q again downloads them as a .zip</td></tr>
+    <tr><td>V</td><td>Vsync on / off (off: render as fast as possible)</td></tr>
     <tr><td>3 / 4, O</td><td>Field of view down / up, reset</td></tr>
     <tr><td>5 / 6</td><td>Rocket speed</td></tr>
     <tr><td>7 / 8, [ / ]</td><td>Keyboard / mouse look speed</td></tr>

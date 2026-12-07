@@ -120,9 +120,9 @@ ${split(ul(
   ul('<b>→</b> / space / swipe: next', '<b>←</b> / tap left side: back', '<b>O</b>: overview of all 128', '<b>F</b>: fullscreen', '<code>#42</code> in the URL jumps to slide 42'), 'wide-left')}`);
 
 add('TL;DR in numbers', `${H('tl;dr', 'The port in numbers')}
-${stats([['11,847', 'lines of TMT Pascal + asm in the original', 'var(--amber)'], ['~2,700', 'lines of C + JS in the port', 'var(--cyan)'], ['94 KB', 'gens.wasm, the whole engine', 'var(--lime)'], ['0', 'WebGL / WebGPU calls', 'var(--mag)']])}
+${stats([['11,847', 'lines of TMT Pascal + asm in the original', 'var(--amber)'], ['~3,100', 'lines of C + JS in the port', 'var(--cyan)'], ['107 KB', 'gens.wasm, the whole engine', 'var(--lime)'], ['0', 'WebGL / WebGPU calls', 'var(--mag)']])}
 <div style="height:26px"></div>
-${stats([['3,475', 'polygons in World.ASE', 'var(--purple)'], ['60 FPS', 'in the in-app browser at 1024×768', 'var(--lime)'], ['21', 'prompts, from git init to every feature', 'var(--amber)'], ['6', 'maps in the in-game chooser', 'var(--cyan)']])}`);
+${stats([['3,475', 'polygons in World.ASE', 'var(--purple)'], ['60 FPS', 'in the in-app browser at 1024×768', 'var(--lime)'], ['22', 'prompts, from git init to every feature', 'var(--amber)'], ['6', 'maps in the in-game chooser', 'var(--cyan)']])}`);
 
 add('Then and now', `${H('before / after', 'Same pixels, new host')}
 ${dgw(dg(1180, 400, {
@@ -431,12 +431,12 @@ ${dgw(dg(1180, 460, {
 
 add('File mapping', `${H('Pascal → C', 'Where each unit went')}
 <div class="tiny">${table(['Pascal units', 'C file', 'lines'], [
-  ['GLoadASE', 'ase.c', '331'], ['GPolDraw, Draw_pas, GTransfr, GVxLight, GSpcPart, RayTrace, GLCorona, FSAA', 'render.c', '804'], ['GTexture, GEffects (filter, mips)', 'texture.c', '141'],
-  ['GPhysics', 'physics.c', '81'], ['GMath3D', 'math3d.c', '96'], ['GMain, GInput, GCamera, GFunCont, Globals', 'engine.c + gens.h', '344 + 231'],
-  ['GWinMnge, GDDraw7M, GDrawHUD', 'shell/index.html + main.js', '135 + 329'], ['GRShadow, GShOptmz', 'shadow.c', '208']])}</div>`);
+  ['GLoadASE', 'ase.c', '332'], ['GPolDraw, Draw_pas, GTransfr, GVxLight, GSpcPart, RayTrace, GLCorona, FSAA', 'render.c', '804'], ['GTexture, GEffects (filter, mips)', 'texture.c', '152'],
+  ['GPhysics', 'physics.c', '81'], ['GMath3D', 'math3d.c', '96'], ['GMain, GInput, GCamera, GFunCont, GInit, Globals', 'engine.c + gens.h', '403 + 248'],
+  ['GWinMnge, GDDraw7M, GDrawHUD', 'shell/index.html + main.js', '~600'], ['GRShadow, GShOptmz', 'shadow.c', '208'], ['GOut2Log, GMisc (screenshots)', 'log.c + screenshot.c', '81 + 90'], ['G3DNowFn (3DNow!)', 'math3d.c, WASM SIMD', '117']])}</div>`);
 
-add('Lines of code', `${H('size', '11,847 → about 2,700 lines')}
-${dgw(bars([['Pascal + asm (original)', 11847, '#ffc23a'], ['  x86 asm rasteriser', 1530, '#5d6f96', '1,530 · replaced by Draw_pas port'], ['  shadows, flares, FX', 2680, '#5d6f96', '2,680 · now ~600 lines of C'], ['  DirectDraw, window, HUD, log', 1784, '#5d6f96', '1,784 · replaced by the browser'], ['C engine (port)', 2236, '#38f6ff'], ['JS + HTML shell', 464, '#8a6bff']], { lw: 280 }))}
+add('Lines of code', `${H('size', '11,847 → about 3,100 lines')}
+${dgw(bars([['Pascal + asm (original)', 11847, '#ffc23a'], ['  x86 asm rasteriser', 1530, '#5d6f96', '1,530 · replaced by Draw_pas port'], ['  shadows, flares, FX', 2680, '#5d6f96', '2,680 · now ~600 lines of C'], ['  DirectDraw, window, HUD, log', 1784, '#5d6f96', '1,784 · browser + log.c'], ['C engine (port)', 2516, '#38f6ff'], ['JS + HTML shell', 592, '#8a6bff']], { lw: 280 }))}
 <p class="tiny" style="text-align:center">The asm rasteriser and the 3DNow! paths have no counterpart: one clean C version replaces them.</p>`);
 
 add('Globals → structs', `${H('gens.h', 'Global state, grouped')}
@@ -607,12 +607,15 @@ ${split(ul('<code>sphere_polygon_collision()</code>: distance to the plane, insi
 dg(520, 360, { s: [190, 80, 140, 140, 'player', 'r = 100', 'dot'] }, [], `<line x1="20" y1="300" x2="500" y2="260" stroke="#7dff6a" stroke-width="4"/><text class="lbl" x="30" y="330">floor ≤ 60°</text><text class="lbl" x="200" y="70" text-anchor="middle">player sphere r = 100</text><line x1="260" y1="220" x2="262" y2="275" stroke="#ff3ccf" stroke-width="3" marker-end="url(#arrm)"/><text class="lbl" x="275" y="255">push out</text>`))}`);
 
 add('JS ↔ WASM API', `${H('exports', 'The whole interface')}
-<div class="tiny">${table(['function', 'job'], [['gens_init()', 'load map, textures, build mipmaps'], ['gens_tick()', 'one 32 ms logic step'], ['gens_render()', 'draw a frame into the framebuffer'], ['gens_framebuffer() / _width / _height', 'where the pixels are'], ['gens_key(vk, down, repeat)', 'keyboard, as Windows VK codes'], ['gens_look(dx, dy)', 'mouse or touch look'], ['gens_mouse_button(b, down)', 'fire / jump'], ['gens_touch(fwd, strafe, jump)', 'virtual stick'], ['gens_set_mode / _set_invert_y', 'menu settings'], ['gens_stat(n)', 'read state for HUD and menu']])}</div>`);
+<div class="tiny">${table(['function', 'job'], [['gens_init()', 'load map, textures, build mipmaps'], ['gens_tick()', 'one 32 ms logic step'], ['gens_render()', 'draw a frame into the framebuffer'], ['gens_framebuffer() / _width / _height', 'where the pixels are'], ['gens_key(vk, down, repeat)', 'keyboard, as Windows VK codes'], ['gens_look(dx, dy)', 'mouse or touch look'], ['gens_mouse_button(b, down)', 'fire / jump'], ['gens_touch(fwd, strafe, jump)', 'virtual stick'], ['gens_set_mode / _set_invert_y / _load_map', 'menu settings, map chooser'], ['gens_set_refresh / _log_path / _shot_dir', 'refresh rate, Gens2.log, screenshot files'], ['gens_stat(n)', 'read state for HUD and menu']])}</div>`);
 
-add('Frame loop', `${H('main.js', 'Fixed tick, free render')}
+add('Frame loop', `${H('main.js', 'Fixed tick, free render, V for vsync')}
 ${split(code(`const TICK_MS = 32;  // as the original
-function frame(t) {
-  requestAnimationFrame(frame);
+function schedule() {      // V: vsync on/off
+  if (E.gens_stat(34)) requestAnimationFrame(onFrame);
+  else chan.port2.postMessage(0);  // as fast as possible
+}
+function step(t) {
   acc += Math.min(t - last, 250);
   last = t;
   let n = 0;
@@ -623,7 +626,7 @@ function frame(t) {
   E.gens_render();
   blit();
 }`),
-ul('Logic: exactly every 32 ms, like 2005.', 'Rendering: every display refresh (60 Hz, 120 Hz…).', 'At most 5 catch-up ticks, so a background tab does not explode on return.'), 'wide-left')}`);
+ul('Logic: exactly every 32 ms, like 2005.', 'Vsync on (default): one frame per display refresh; the rate is measured and written to Gens2.log.', 'Vsync off (<b>V</b>): a MessageChannel loop renders flat out; the FPS counter shows ~400 at 640×480.', 'At most 5 catch-up ticks, so a background tab does not explode on return.'), 'wide-left')}`);
 
 add('Prompt: invert Y', `${H('', 'Was invert Y in the original?')}
 ${split(prompt(12, 'support invert y with option if it is in the original source or add it if not'),
@@ -675,7 +678,7 @@ dg(520, 330, {}, [], `<rect x="10" y="10" width="500" height="300" rx="26" fill=
 <rect x="455" y="25" width="40" height="32" fill="rgba(255,194,58,.2)" stroke="#ffc23a"/><text class="lbl" x="475" y="47" text-anchor="middle">☰</text>`))}`);
 
 add('Settings menu', `${H('index.html', 'The ☰ menu')}
-${split(ul('<b>Map</b> select: the default World plus every test map, fetched on demand.', 'Checkboxes: stats, outlines, headlights, mipmaps, lights, <b>shadows, per-pixel, coronas, FSAA</b>, static/rocket, old renderer, no-clip.', 'Resolution select: 320×200 … 1280×960. Screenshot button.', 'Light colour buttons (F5–F8), remove last light, level view, reset, help.', '<b>Invert Y</b>, saved between visits.', 'The menu reads back the engine state with <code>gens_stat(n)</code>, so keys and menu never disagree.'),
+${split(ul('<b>Map</b> select: the default World plus every test map, fetched on demand.', 'Checkboxes: stats, outlines, headlights, mipmaps, lights, <b>shadows, per-pixel, coronas, FSAA</b>, static/rocket, old renderer, no-clip.', 'Resolution select: 320×200 … 1280×960. Vsync (V) and record-every-frame (Q) switches; Screenshot (F9) and <b>Gens2.log</b> buttons.', 'Light colour buttons (F5–F8), remove last light, level view, reset, help.', '<b>Invert Y</b>, saved between visits.', 'The menu reads back the engine state with <code>gens_stat(n)</code>, so keys and menu never disagree.'),
 table(['n', 'gens_stat(n)'], [['0 / 1', 'polygons drawn / total'], ['2', 'lights'], ['3', 'FOV'], ['4', 'invert Y'], ['6', 'mipmap'], ['9', 'video mode'], ['20–22', 'eye x y z'], ['25–28', 'per-pixel, shadows, coronas, FSAA'], ['29 / 32', 'rays / casters']]), 'wide-left')}`);
 
 add('Resolutions', `${H('set_mode', 'Original resolutions, scaled by CSS')}
@@ -797,13 +800,13 @@ add('Shadows', `${H('C · P', 'Shadows off, per vertex, per pixel')}
 <p class="small" style="margin-top:18px">Same view, same lights. Per-vertex shadows blend across each quad; per-pixel shadows follow the blocker’s edge.</p>`);
 
 add('Performance', `${H('speed', 'Fast enough, on one core')}
-${stats([['60 FPS', 'in the in-app browser, display-limited', 'var(--lime)'], ['3,475', 'polygons in the world', 'var(--cyan)'], ['1 core', 'no threads, no SIMD yet', 'var(--amber)']])}
+${stats([['60 FPS', 'in the in-app browser, display-limited', 'var(--lime)'], ['3,475', 'polygons in the world', 'var(--cyan)'], ['1 core', 'no threads; SIMD where 3DNow! was', 'var(--amber)']])}
 <div style="height:20px"></div>
-${table(['640×480, one frame', 'native (clang)', 'browser (wasm)'], [['shadows off', '2.0 ms', '1.4 ms'], ['shadows per vertex (default)', '2.9 ms', '2.85 ms'], ['shadows per pixel (P)', '12.8 ms', '5.9 ms'], ['+ FSAA (F)', '', '+0.7 ms']])}`);
+${table(['640×480, one frame', 'native (clang)', 'browser (wasm)'], [['shadows off', '2.0 ms', '1.4 ms'], ['shadows per vertex (default)', '2.9 ms', '2.85 ms'], ['shadows per pixel (P)', '12.8 ms', '5.9 ms'], ['+ FSAA (F)', '', '+0.7 ms'], ['per pixel, start view: scalar → SIMD', '', '9.6 → 7.6 ms']])}`);
 
 add('Download size', `${H('bytes', 'What a visitor downloads')}
-${dgw(bars([['gens.data (map + textures)', 4843619, '#ffc23a', '4.84 MB'], ['gens.wasm (engine)', 93582, '#38f6ff', '93.6 KB'], ['gens.js (Emscripten glue)', 62682, '#8a6bff', '62.7 KB'], ['main.js + index.html', 22405, '#7dff6a', '22.4 KB']], { lw: 300 }))}
-<p class="small" style="text-align:center">The engine is <b>1.9%</b> of the download. The rest is 2005 BMP textures. Test maps (0.5–1.5 MB each) load only when chosen.</p>`);
+${dgw(bars([['gens.data (map + textures)', 4843619, '#ffc23a', '4.84 MB'], ['gens.wasm (engine)', 107284, '#38f6ff', '107 KB'], ['gens.js (Emscripten glue)', 65348, '#8a6bff', '65.3 KB'], ['main.js + index.html', 28470, '#7dff6a', '28.5 KB']], { lw: 300 }))}
+<p class="small" style="text-align:center">The engine is <b>2.2%</b> of the download. The rest is 2005 BMP textures. Test maps (0.5–1.5 MB each) load only when chosen.</p>`);
 
 add('App state chart', `${H('state chart', 'Application states')}
 ${dgw(dg(1180, 380, {
@@ -847,8 +850,8 @@ add('Chapter 6', sectionSlide('06', 'The prompt log', 'How it was achieved: shor
 add('All prompts 1', `${H('WORKLOG.md · verbatim', 'Prompts 1–10')}
 <div class="tiny">${table(['#', 'prompt'], [['1', 'lets gitinit here with a good gitignore'], ['2', 'give me command to add this to github'], ['3', 'Yes, do it'], ['4', 'add a README describing the project / documetn all that we do and log all the prompts'], ['5', 'in this folder there should be an old pascal engine that is software render'], ['6', 'Commit the working tree changes with a sensible message.'], ['7', 'the general goal is to port it to C wasm to run it in browser with software rendering , we should not use webgl or webgpu'], ['8', 'commit'], ['9', 'support mouse keyboard and touch controls'], ['10', 'lets start the initial port to browser only no desktop']].map(r => [r[0], esc(r[1])]))}</div>`);
 
-add('All prompts 2', `${H('WORKLOG.md · verbatim', 'Prompts 11–21')}
-<div class="tiny">${table(['#', 'prompt'], [['11', 'prepare gh pages pipeline and licence in root'], ['12', 'support invert y with option if it is in the original source or add it if not'], ['13', 'add credits to the original autor Dimitar Vangelovski (+ two archive links)'], ['14', 'continue'], ['15', 'yes'], ['16', 'is anythinf left from when we were stopped'], ['17', 'did we document all and drawn diagram of the architecture and flow diagram and state chart of the game'], ['18', 'yes'], ['19', 'now prepare a presentation that will be in html format with changing slides exact 128 slides …'], ['20', 'did we port everything ? does it say whats left to port'], ['21', 'add the missing features / have the default map loader / add a chooser … / commit push']].map(r => [r[0], esc(r[1])]))}</div>`);
+add('All prompts 2', `${H('WORKLOG.md · verbatim', 'Prompts 11–22')}
+<div class="tiny">${table(['#', 'prompt'], [['11', 'prepare gh pages pipeline and licence in root'], ['12', 'support invert y with option if it is in the original source or add it if not'], ['13', 'add credits to the original autor Dimitar Vangelovski (+ two archive links)'], ['14', 'continue'], ['15', 'yes'], ['16', 'is anythinf left from when we were stopped'], ['17', 'did we document all and drawn diagram of the architecture and flow diagram and state chart of the game'], ['18', 'yes'], ['19', 'now prepare a presentation that will be in html format with changing slides exact 128 slides …'], ['20', 'did we port everything ? does it say whats left to port'], ['21', 'add the missing features / have the default map loader / add a chooser … / commit push'], ['22', 'finish all the missinf features before presentation update / when finished verify …']].map(r => [r[0], esc(r[1])]))}</div>`);
 
 add('Process', `${H('method', 'How it was achieved')}
 ${dgw(dg(1180, 330, {
@@ -870,23 +873,25 @@ key 114           # F3: outlines
 shot feat_wireframe`),
 ul('The same engine C files, built <b>natively</b> with clang, no browser.', 'A tiny script language: place the camera, press keys, run ticks, save a BMP.', 'A 64-thumbnail contact sheet was used to find good views.', 'No faked images: every picture in this deck is the port’s own output.'), 'wide-left')}`);
 
-add('Round 2', `${H('round 2', 'The missing features')}
-${prompt(21, 'add the missing features\nhave the default map loader\nadd a chooser to be able to change from a list of all that we have\nupdate the presentation if needed\ncommit push', 'one prompt, five jobs')}
-${chips(['shadow.c: ray-traced shadows', 'per-pixel lighting', 'coronas', 'FSAA', 'blur + mip filters', 'map chooser', 'Q screenshot', ['all screenshots re-rendered', 'm']])}`);
+add('Rounds 2 and 3', `${H('rounds 2 + 3', 'The missing features, all of them')}
+${split(prompt(21, 'add the missing features\nhave the default map loader\nadd a chooser to be able to change from a list of all that we have\nupdate the presentation if needed\ncommit push', 'round 2') +
+chips(['shadow.c', 'per-pixel lighting', 'coronas', 'FSAA', 'blur + mip filters', 'map chooser']),
+prompt(22, 'finish all the missinf features before presentation update\nwhen finished verify that we have the game on the gh page and the presentation under presentation subfolder', 'round 3') +
+chips(['F9 / Q: BMP screenshots, .zip', 'V: vsync', 'refresh rate', 'Gens2.log', '3DNow! → WASM SIMD']), 'duo')}`);
 
 add('Docs produced', `${H('artifacts', 'Documentation produced')}
 ${table(['file', 'what'], [['README.md', 'project, features, units, controls, build, credits'], ['CLAUDE.md', 'goal, input design, log rule, repo rules'], ['WORKLOG.md', 'every prompt verbatim, what was done'], ['docs/ARCHITECTURE.md', '9 Mermaid diagrams: architecture, flows, state charts, API'], ['LICENSE', 'GPL v2'], ['web/presentation/', 'this deck: 128 slides, plain HTML/CSS/JS']])}`);
 
-add('Differences', `${H('honest list', 'Not the same as the original (yet)')}
-${table(['feature', 'original', 'port'], [['ray-traced shadows (C)', '✓', '✓ round 2'], ['per-pixel lighting (P)', '✓', '✓ round 2'], ['coronas (K)', '✓, off at 1280×960', '✓ at every size'], ['FSAA (F), blur filter', '✓', '✓ round 2'], ['map choice', 'edit the source', '✓ ☰ menu, <code>?map=</code>'], ['vsync / refresh rate', 'DirectDraw', 'browser decides'], ['screenshots (Q)', 'BMP every frame', 'one PNG per press'], ['log file, 3DNow!', '✓', '— not needed'], ['touch, phones', '—', '✓ new']])}`);
+add('Differences', `${H('honest list', 'Everything ported, plus a little more')}
+${table(['feature', 'original', 'port'], [['ray-traced shadows (C)', '✓', '✓ round 2'], ['per-pixel lighting (P)', '✓', '✓ round 2'], ['coronas (K)', '✓, off at 1280×960', '✓ at every size'], ['FSAA (F), blur filter', '✓', '✓ round 2'], ['map choice', 'edit the source', '✓ ☰ menu, <code>?map=</code>'], ['vsync (V), refresh rate', 'flag never read; 60 Hz', '✓ V works; rate measured'], ['screenshots F9 / Q', 'BMP files', '✓ same BMPs, downloaded'], ['Gens2.log', '✓', '✓ ☰ → Gens2.log'], ['3DNow! (InsideTest)', '✓', '✓ WASM SIMD, −20%'], ['touch, phones', '—', '✓ new']])}`);
 
 add('Roadmap', `${H('next', 'Roadmap')}
-${split(ul('<s>Ray-traced shadows</s> ✓', '<s>Per-pixel lighting</s> ✓', '<s>Coronas</s> ✓', '<s>FSAA and the blur filter</s> ✓', '<s>Load the other test maps from a menu</s> ✓', 'Test touch on <b>real phones</b>.'),
-ul('Still software only, but wasm can do more:', 'WASM <b>SIMD</b> for the span loop.', '<b>Web Workers</b>: split the screen into strips, render on several cores; per-pixel shadows would gain most.', 'Recording a frame sequence, like the original Q.'))}`);
+${split(ul('<s>Ray-traced shadows, per-pixel light</s> ✓', '<s>Coronas, FSAA, filters</s> ✓', '<s>Map chooser</s> ✓', '<s>Screenshots F9 / Q, vsync, Gens2.log</s> ✓', '<s>3DNow! → SIMD</s> ✓', 'Test touch on <b>real phones</b>.'),
+ul('Still software only, but wasm can do more:', 'SIMD in the <b>span loop</b> too, not only the ray tests.', '<b>Web Workers</b>: split the screen into strips, render on several cores; per-pixel shadows would gain most.'))}`);
 
 add('Try it', `${H('links', 'Try it yourself')}
 ${split(ul('<b>Play:</b> <a href="../" target="_blank" rel="noopener">bbojan.github.io/gens2</a>', '<b>This deck:</b> bbojan.github.io/gens2/presentation', 'Desktop: click to capture the mouse, <b>W A S D</b>, <b>Space</b>, left click fires.', 'Phone: left thumb moves, right thumb looks, FIRE / JUMP / ☰.'),
-table(['key', 'action'], [['F1', 'help'], ['F3 / F4', 'outlines / headlights'], ['C / P', 'shadows / per-pixel'], ['K / F', 'coronas / FSAA'], ['M / L / R', 'mipmaps / lights / old renderer'], ['3 / 4 · I', 'FOV · invert Y'], ['☰ → Map', 'change map']]))}`);
+table(['key', 'action'], [['F1', 'help'], ['F3 / F4', 'outlines / headlights'], ['C / P', 'shadows / per-pixel'], ['K / F', 'coronas / FSAA'], ['M / L / R', 'mipmaps / lights / old renderer'], ['F9 / Q / V', 'shot / record / vsync'], ['☰ → Map', 'change map']]))}`);
 
 // ================================================================== 7. OUTRO (2)
 section('07 // EOF', '#38f6ff', 'credits.txt');

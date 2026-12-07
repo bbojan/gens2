@@ -121,6 +121,10 @@ typedef struct {
     int invertm, showtris, displaypolys, lightsoff, mipmap, noclip,
         lighttype, lensfv, prpixel, cast_shadows, old_rendering,
         headlight, animate, m_filter, fsaa;
+    int vsync;                          /* V: 1 = draw once per display refresh */
+    int refresh_hz;                     /* measured by the page (Screen_Refresh_*) */
+    int scrshot, autoscrshot;           /* F9 one shot, Q one per frame */
+    int scrshot_no, scrshot_msg_ticks;  /* ScrShotNo; "Writing ScreenShot" timer */
 
     /* physics */
     float global_time, time_step, gravity;
@@ -170,6 +174,7 @@ extern input_t IN;
 #define VK_F6     0x75
 #define VK_F7     0x76
 #define VK_F8     0x77
+#define VK_F9     0x78
 #define VK_F11    0x7A
 #define VK_F12    0x7B
 #define VK_OEM_PLUS   0xBB
@@ -226,6 +231,18 @@ void player_physics_update(void);
 /* engine.c */
 void reset_engine(void);
 int load_map(const char *path);
+
+/* log.c (GOut2Log) */
+void write2log(const char *note, int newline);
+void write_sum_time(void);
+const char *log_file_path(void);
+
+/* screenshot.c (GMisc.Take_ScreenShot) */
+int take_screenshot(void);
+void screenshot_update(void);
+void screenshots_cleared(void);
+const char *screenshot_dir(void);
+const char *screenshot_last_name(void);
 void compute_world_axes(void);
 
 #endif

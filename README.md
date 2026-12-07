@@ -41,9 +41,11 @@ The browser version has every rendering feature of the original: ray-traced
 shadows per vertex and per pixel (`C`, `P`, PgUp/PgDn, `,` `.`), light coronas
 (`K`), FSAA (`F`) and the original texture filters. `Maps/World.ASE` loads by
 default; the ☰ menu's **Map** select switches to any other map in `Maps/`
-(also `?map=World2` in the URL), and `Q` saves a PNG screenshot. Not carried
-over: recording a screenshot every frame, vsync control, `Gens2.log` and the
-3DNow! code paths.
+(also `?map=World2` in the URL). `F9` saves a BMP screenshot and `Q` records
+one every frame (downloaded as a .zip), `V` toggles vsync, the display's
+refresh rate is measured, `Gens2.log` is written and shown from the ☰ menu,
+and the 3DNow! code path is ported as WebAssembly SIMD. Every feature of the
+original is ported; touch controls are new.
 
 ## Documentation
 

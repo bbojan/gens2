@@ -105,12 +105,13 @@ static void gen_mips(texture_t *t) {
                 dst[(s - 1 - i) * s + j]         = edge ? src[(255 - ii) * 256 + jj]       : box(src, 255 - ii, jj, fl);
                 dst[(s - 1 - i) * s + s - 1 - j] = edge ? src[(255 - ii) * 256 + 255 - jj] : box(src, 255 - ii, 255 - jj, fl);
             }
-        filter(dst, s);
     }
 }
 
+/* LoadTextures, then the GTexture steps in the order Gens2.log lists them */
 int load_textures(char texnames[][256]) {
     int ok = 1;
+    write2log("Loading Textures...  ", 0);
     for (int i = 1; i <= W.ntex; i++) {
         texture_t *t = &W.tex[i];
         alloc_tex(t);
@@ -127,9 +128,19 @@ int load_textures(char texnames[][256]) {
         t->avg_r = (uint8_t)(sr >> 16);
         t->avg_g = (uint8_t)(sg >> 16);
         t->avg_b = (uint8_t)(sb >> 16);
-        for (int pass = 0; pass < 3; pass++) filter(t->lvl[0], 256);
-        gen_mips(t);
     }
+    write2log("OK", 1);
+    write2log("Filtering Detail Textures...  ", 0);
+    for (int i = 1; i <= W.ntex; i++)
+        for (int pass = 0; pass < 3; pass++) filter(W.tex[i].lvl[0], 256);
+    write2log("OK", 1);
+    write2log("Generating MipMap Textures...  ", 0);
+    for (int i = 1; i <= W.ntex; i++) gen_mips(&W.tex[i]);
+    write2log("OK", 1);
+    write2log("Filtering MipMap Textures...  ", 0);
+    for (int i = 1; i <= W.ntex; i++)
+        for (int l = 1; l < MIP_LEVELS; l++) filter(W.tex[i].lvl[l], 256 >> l);
+    write2log("OK", 1);
     return ok;
 }
 

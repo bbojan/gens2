@@ -1,6 +1,7 @@
 /* Engine state, simulation tick, input handling and the functions exported
  * to JavaScript. Ports GInit.pas (Reset_Engine), GCamera.pas, GInput.pas,
- * GFunCont.pas and GVxLight.pas.
+ * GFunCont.pas, GVxLight.pas and the start-up steps of GInit.pas that write
+ * Gens2.log.
  * Copyright 2004-2007 Dimitar Vangelovski, GPL v2. */
 #include <math.h>
 #include <stdio.h>
@@ -35,6 +36,11 @@ void reset_engine(void) {
     E.time_step = 3 / FREEFALL_GRAVITY; E.global_time = E.time_step;
     E.raytrace_skip = 4;
     E.m_filter = 1; E.mouse_sens = 2; E.keyb_sens = 2;
+    /* The original reset vsync to false, but that flag was never read: Flip
+     * always waited for the vertical blank (DDFLIP_WAIT), so the picture was
+     * synced. The port makes V real and starts synced. */
+    E.vsync = 1;
+    E.autoscrshot = 0;
 }
 
 /* The world axes as seen from the camera; used to turn "forward" into a
@@ -188,7 +194,12 @@ static void set_mode(int m) {
     if (m < 0) m = 4;
     if (m > 4) m = 0;
     E.vid_mode = m;
+    char msg[96];
+    snprintf(msg, sizeof msg, "Setting display mode %dx%dx32 @ %d Hz ...  ", vid_modes[m][0], vid_modes[m][1],
+             E.refresh_hz > 0 ? E.refresh_hz : 60);
+    write2log(msg, 0);
     render_set_resolution(vid_modes[m][0], vid_modes[m][1]);
+    write2log("OK", 1);
 }
 
 /* Non-repeating key presses (WM_KEYDOWN in the original) */
@@ -224,6 +235,9 @@ static void key_input(int k) {
     case 'O': E.fov = DEFAULT_FOV; break;
     case 'L': E.lightsoff = !E.lightsoff; break;
     case 'N': E.animate = !E.animate; break;
+    case 'Q': E.autoscrshot = !E.autoscrshot; break;   /* auto screenshots */
+    case VK_F9: E.scrshot = 1; break;                  /* one screenshot */
+    case 'V': E.vsync = !E.vsync; break;
     case VK_HOME: {
         int invert = E.invertm;   /* keep the player's invert-Y choice */
         reset_engine();
@@ -237,25 +251,38 @@ static void key_input(int k) {
 /* Load a world (.ASE) and start over in it: default settings, eye at the
  * origin, as when Gens2.exe starts. The player's invert-Y choice is kept. */
 int load_map(const char *path) {
-    int invert = E.invertm;
+    int invert = E.invertm, vsync = E.vsync;
     reset_engine();
     E.invertm = invert;
+    E.vsync = vsync;
     E.headlight = 0;
     E.on_ground = 0;
-    int ok = load_world(path);
+    const char *name = strrchr(path, '/');
+    char msg[320];
+    snprintf(msg, sizeof msg, "Loading 3-D World %s...  ", name ? name + 1 : path);
+    write2log(msg, 0);
+    int ok = load_world(path);        /* writes "OK", then the texture steps */
+    write2log("Setup 3-D Data...  ", 0);
     fix_scene();
     shadow_world_loaded();
     compute_world_axes();
+    write2log("OK", 1);
     return ok;
 }
 
 /* ---- Exports ------------------------------------------------------------ */
 EMSCRIPTEN_KEEPALIVE int gens_init(void) {
     memset(&IN, 0, sizeof IN);
+    write2log("///////////////////////////////////////////////////////////////////", 1);
+    write2log("Initializing Engine...", 1);
     reset_engine();
+    write2log("Loading Light Corona Texture...  ", 0);
     load_corona_texture();
+    write2log("OK", 1);
     int ok = load_map(GENS_DATA_ROOT "/Maps/World.ASE");   /* the default map */
     set_mode(2);   /* 640x480 */
+    write_sum_time();
+    write2log("///////////////////////////////////////////////////////////////////", 1);
     return ok;
 }
 
@@ -264,7 +291,12 @@ static char map_path[512];
 EMSCRIPTEN_KEEPALIVE char *gens_path_buffer(void) { return map_path; }
 EMSCRIPTEN_KEEPALIVE int gens_load_map(void) {
     map_path[sizeof map_path - 1] = 0;
-    return load_map(map_path);
+    write2log("///////////////////////////////////////////////////////////////////", 1);
+    write2log("Changing map ...", 1);
+    int ok = load_map(map_path);
+    write_sum_time();
+    write2log("///////////////////////////////////////////////////////////////////", 1);
+    return ok;
 }
 
 /* One simulation step. The original ran logic once per frame, locked to
@@ -277,6 +309,7 @@ EMSCRIPTEN_KEEPALIVE void gens_tick(void) {
     if (E.headlight) rotating_head_light();
     if (E.animate) E.agolx += 0.01f;
     rotate_objects_advance();
+    screenshot_update();   /* F9 / Q, saves the last frame drawn */
 }
 
 EMSCRIPTEN_KEEPALIVE void gens_render(void) { render_scene(); }
@@ -305,6 +338,21 @@ EMSCRIPTEN_KEEPALIVE void gens_fire(void) { fire_light(); }
 EMSCRIPTEN_KEEPALIVE void gens_release_all(void) { memset(IN.key, 0, sizeof IN.key); IN.mouse_right = 0; }
 EMSCRIPTEN_KEEPALIVE void gens_set_invert_y(int on) { E.invertm = on != 0; }
 EMSCRIPTEN_KEEPALIVE void gens_set_mode(int m) { set_mode(m); }
+
+/* the page measures the display's refresh rate (Screen_Refresh_* in the
+ * original, where it was a constant per mode) */
+EMSCRIPTEN_KEEPALIVE void gens_set_refresh(int hz) {
+    E.refresh_hz = hz;
+    char msg[64];
+    snprintf(msg, sizeof msg, "Monitor refresh rate : %d Hz", hz);
+    write2log(msg, 1);
+}
+
+/* file names for the page: the log, the screenshot folder, the last shot */
+EMSCRIPTEN_KEEPALIVE const char *gens_log_path(void) { return log_file_path(); }
+EMSCRIPTEN_KEEPALIVE const char *gens_shot_dir(void) { return screenshot_dir(); }
+EMSCRIPTEN_KEEPALIVE const char *gens_shot_name(void) { return screenshot_last_name(); }
+EMSCRIPTEN_KEEPALIVE void gens_shots_cleared(void) { screenshots_cleared(); }
 
 /* Values for the HTML HUD */
 EMSCRIPTEN_KEEPALIVE int gens_stat(int what) {
@@ -338,6 +386,17 @@ EMSCRIPTEN_KEEPALIVE int gens_stat(int what) {
     case 31: return E.shadow_tolerance;
     case 32: return W.ncasters;
     case 33: return E.shadow_polys;
+    case 34: return E.vsync;
+    case 35: return E.autoscrshot;
+    case 36: return E.scrshot_no;
+    case 37: return E.scrshot_msg_ticks;
+    case 38: return E.refresh_hz;
+    case 39:
+#ifdef __wasm_simd128__
+        return 1;   /* SIMD build (the 3DNow! paths) */
+#else
+        return 0;
+#endif
     default: return 0;
     }
 }

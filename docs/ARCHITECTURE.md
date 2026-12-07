@@ -41,6 +41,8 @@ flowchart TB
         Engine["engine.c<br/>state, tick, input, light firing, exports"]
         Render["render.c<br/>transform, culling, lighting, rasteriser,<br/>coronas, FSAA"]
         Shadow["shadow.c<br/>shadow casters, shadow rays"]
+        LogC["log.c<br/>Gens2.log"]
+        Shot["screenshot.c<br/>F9 / Q BMPs"]
         Physics["physics.c<br/>collision, gravity, jump"]
         ASE["ase.c<br/>.ASE world loader"]
         Tex["texture.c<br/>BMP loader, filter, mipmaps"]
@@ -64,6 +66,9 @@ flowchart TB
     ASE --> Tex
     Render --> Math
     Render --> Shadow
+    Engine --> LogC
+    Engine --> Shot
+    Shot -- "ScreenShots/*.bmp → download / .zip" --> JS
     JS -- "fetch, FS.writeFile, gens_load_map" --> Extra
     Physics --> Math
     ASE --> Map
@@ -92,8 +97,10 @@ choice is kept in `localStorage`.
 | `web/src/shadow.c` | `GShOptmz`, `GRShadow` | Per light and frame: list of shadow-casting polygons the light shines on, clipped to the view, nearest first; ray tests with the last-hit cache; glass tints instead of blocking |
 | `web/src/physics.c` | `GPhysics` | Sphere-vs-polygon collision, gravity, jumping |
 | `web/src/ase.c` | `GLoadASE` | Clears the old world, then parses an `.ASE` map: materials, quads, lights, sphere zones, rotating objects; `fix_scene` axis rotation |
+| `web/src/log.c` | `GOut2Log` | `Gens2.log`: the same header and timed "step ... OK --- N ms." lines; in the browser it is `/Gens2.log` in memory, shown from ☰ → Gens2.log |
+| `web/src/screenshot.c` | `GMisc` (`Take_ScreenShot`), `GFunCont` | F9 / Q: 24-bit BMPs `ScreenShots/Gens<N>.bmp`, taken in the tick; recording stops at 384 MB |
 | `web/src/texture.c` | `GTexture`, `GEffects` | 24-bit BMP loading, "no texture" pattern, 3-pass blur filter, `GenerateMipMaps` port, average colours, corona sprite |
-| `web/src/math3d.c` | `GMath3D` | Normals, distances, point-in-quad, rotations |
+| `web/src/math3d.c` | `GMath3D`, `G3DNowFn` | Normals, distances, point-in-quad, rotations. The `__USE_3DNOW__` `InsideTest` becomes WASM SIMD128 (four edge tests in one vector) when built with `-msimd128` |
 | `web/shell/index.html` | — | Page layout, settings menu, help, touch overlay |
 | `web/shell/main.js` | `GWinMnge`, `GDDraw7M` (replaced) | Main loop, keyboard/mouse/touch forwarding, menu, HUD, canvas blit |
 | `web/build.sh` | `Build Gens 2.BAT` | Emscripten build into `web/dist/` |
@@ -114,9 +121,12 @@ choice is kept in `localStorage`.
 | `gens_release_all()` | window blur, pointer lock lost | Clears held keys and buttons |
 | `gens_set_invert_y(on)` | Invert Y checkbox, saved preference | Sets `invertm` |
 | `gens_set_mode(m)` | resolution menu | 0–4 → 320×200 … 1280×960 |
-| `gens_stat(n)` | HUD and menu | Reads counters and toggle states (25 per-pixel, 26 shadows, 27 coronas, 28 FSAA, 29 rays, 30 ray skip, 31 shadow tolerance, 32 casters, 33 caster polygons in use) |
+| `gens_stat(n)` | HUD and menu | Reads counters and toggle states (25 per-pixel, 26 shadows, 27 coronas, 28 FSAA, 29 rays, 30 ray skip, 31 shadow tolerance, 32 casters, 33 caster polygons in use, 34 vsync, 35 recording, 36 last screenshot number, 37 "Writing ScreenShot" timer, 38 refresh Hz, 39 SIMD build) |
 | `gens_path_buffer()` | before `gens_load_map` | A 512-byte buffer JS writes the map path into |
 | `gens_load_map()` | Map select | Resets the engine and loads the map at that path |
+| `gens_set_refresh(hz)` | after 60 synced frames | Stores and logs the measured display refresh rate |
+| `gens_log_path()`, `gens_shot_dir()`, `gens_shot_name()` | log panel, screenshot downloads | Paths in the in-memory file system |
+| `gens_shots_cleared()` | after the page downloads and deletes the shots | Resets the screenshot memory counter |
 
 Keys travel as Windows virtual-key codes (`'W'`, `VK_F3`, ...) so the C code
 matches the original `GInput.pas` one for one.
@@ -342,9 +352,11 @@ keys for themselves. See the README for the full key list.
 | Texture blur filter at load | 3 passes | Same |
 | Mipmaps | `GenerateMipMaps` sampled filter | Same |
 | Choosing a map | Edit the source | ☰ menu Map select or `?map=` |
-| Screenshots (`Q`) | A BMP every frame while recording | One PNG per press |
-| Vsync / refresh rate (`V`) | DirectDraw | The browser decides |
-| `Gens2.log`, 3DNow! paths | Yes | Not needed |
+| Screenshots (`F9`, `Q`) | BMPs in `ScreenShots\` | Same BMPs, in memory; F9 downloads at once, a Q recording downloads as one .zip |
+| Vsync (`V`) | Flag toggled but never read; `Flip` always waited for the vertical blank | Works: on = once per display refresh, off = render as fast as possible. Starts on |
+| Refresh rate | Constant 60 Hz per mode (`Screen_Refresh_*`) | Measured from the display, written to `Gens2.log`, shown in the HUD |
+| `Gens2.log` | File next to the exe | In memory; ☰ → Gens2.log shows and downloads it |
+| 3DNow! (`G3DNowFn`) | Compile-time option for `InsideTest` | WASM SIMD128, on by default; per-pixel shadows ~20% faster |
 | On-screen help / HUD | Drawn with GDI | HTML panels over the canvas |
 | Depth sort | Off-by-one range (sorts 0..n−1 of a 1-based array) | Sorts all polygons |
 | Not in any zone | Nothing drawn | Same (kept) |
