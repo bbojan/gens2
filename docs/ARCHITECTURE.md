@@ -135,18 +135,22 @@ matches the original `GInput.pas` one for one.
 
 The original ran its logic once per rendered frame and locked the frame rate
 to one frame per 32 ms. The port keeps that logic rate with a fixed-step
-loop, and renders as often as the browser allows.
+loop. With vsync on (the default) it renders once per display refresh; with
+vsync off (`V`) a `MessageChannel` loop renders as fast as the CPU allows.
 
 ```mermaid
 flowchart TD
-    A([requestAnimationFrame]) --> B["acc += elapsed time<br/>(capped at 250 ms)"]
+    A([next frame]) --> B["acc += elapsed time<br/>(capped at 250 ms)"]
     B --> C{"acc ≥ 32 ms<br/>and fewer than 5 ticks?"}
     C -- yes --> T["gens_tick()"]
     T --> C
-    C -- no --> R["gens_render()"]
+    C -- no --> S["checkShots: download new F9 BMPs,<br/>or the .zip when a Q recording ends"]
+    S --> R["gens_render()"]
     R --> P["putImageData:<br/>framebuffer → canvas"]
-    P --> H["update HUD text<br/>(FPS, stats)"]
-    H --> A
+    P --> H["update HUD text<br/>(FPS, vsync, REC, stats)"]
+    H --> V{"vsync on<br/>(gens_stat 34)?"}
+    V -- yes --> A1["requestAnimationFrame"] --> A
+    V -- no --> A2["MessageChannel.postMessage<br/>(rAF while the tab is hidden)"] --> A
 
     subgraph Tick["gens_tick() — one simulation step"]
         direction TB
@@ -156,7 +160,8 @@ flowchart TD
         T4["dynamic_light_movement:<br/>move and bounce rocket lights"]
         T5["rotating_head_light<br/>(if headlights on)"]
         T6["animate view (N)<br/>rotate_objects_advance"]
-        T1 --> T2 --> T3 --> T4 --> T5 --> T6
+        T7["screenshot_update:<br/>F9 one BMP, Q one per tick"]
+        T1 --> T2 --> T3 --> T4 --> T5 --> T6 --> T7
     end
     T -.-> Tick
 ```

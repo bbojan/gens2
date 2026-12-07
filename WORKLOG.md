@@ -417,3 +417,32 @@ in response. Newest entries go at the bottom.
   - https://bbojan.github.io/gens2/presentation/ serves all 128 slides with no
     missing images;
   - the test maps under `maps/` are served too.
+
+---
+
+## 2026-12-07 — Leftovers and wrap-up
+
+**Prompt:**
+> give me status of anything lefover
+> wrap up documentation if needed
+> dont update presentation again
+>
+> wrap up
+> thanks
+
+**Done:**
+- Checked the repo: the working tree was clean and `main` matched
+  `origin/main` at `18a1003`.
+- Docs: the frame-flow diagram in `docs/ARCHITECTURE.md` §4 still showed only
+  `requestAnimationFrame`. It now shows the vsync choice (rAF or
+  `MessageChannel`), the `checkShots` download step and `screenshot_update` in
+  the tick. Added the missing `F9` row to the README key table.
+- Presentation not touched, as asked.
+- Leftovers (nothing from the original is unported):
+  - touch controls haven't been tried on a real phone or tablet;
+  - the measured refresh rate was only checked with simulated timestamps,
+    because the in-app pane throttles rAF;
+  - the SIMD build needs Chrome 91+, Firefox 89+ or Safari 16.4+; there is
+    no scalar fallback build for older browsers;
+  - ideas on the roadmap, not missing features: SIMD in the span loop, Web
+    Workers for multi-core rendering.

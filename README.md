@@ -143,6 +143,7 @@ Screenshots are saved to `ScreenShots\` and the log is written to `Gens2.log`.
 | `N` | Rotating-object animation |
 | `R` | Old / new renderer |
 | `Q` | Automatic screenshots |
+| `F9` | One screenshot |
 | `PgUp` / `PgDn` | Shadow quality up / down |
 | `,` / `.` | Shadow tolerance down / up |
 | `3` / `4` | Field of view down / up (`O` resets it to 90°) |
